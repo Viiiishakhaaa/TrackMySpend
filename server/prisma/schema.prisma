@@ -32,6 +32,12 @@ enum GoalStatus {
   PAUSED
 }
 
+enum SavingsMovementType {
+  CONTRIBUTION
+  WITHDRAWAL
+  GOAL_DELETION_RETURN
+}
+
 enum NotificationType {
   BUDGET_WARNING
   BUDGET_EXCEEDED
@@ -48,40 +54,41 @@ enum ImportStatus {
 // ---------------- USER ----------------
 
 model User {
-  id             String   @id @default(uuid()) @db.Uuid
-  name           String   @db.VarChar(100)
-  email          String   @unique @db.VarChar(255)
+  id             String  @id @default(uuid()) @db.Uuid
+  name           String  @db.VarChar(100)
+  email          String  @unique @db.VarChar(255)
   passwordHash   String
-  initialBalance Decimal  @default(0) @db.Decimal(14, 2)
-  currency       String   @default("INR") @db.VarChar(3)
+  initialBalance Decimal @default(0) @db.Decimal(14, 2)
+  currency       String  @default("INR") @db.VarChar(3)
 
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  categories     Category[]
-  transactions   Transaction[]
-  budgets        Budget[]
-  savingsGoals   SavingsGoal[]
-  recurringRules RecurringTransaction[]
-  notifications  Notification[]
-  importBatches  ImportBatch[]
-  sessions       RefreshSession[]
+  categories       Category[]
+  transactions     Transaction[]
+  budgets          Budget[]
+  savingsGoals     SavingsGoal[]
+  savingsMovements SavingsMovement[]
+  recurringRules   RecurringTransaction[]
+  notifications    Notification[]
+  importBatches    ImportBatch[]
+  sessions         RefreshSession[]
 }
 
 // ---------------- CATEGORY ----------------
 
 model Category {
-  id        String          @id @default(uuid()) @db.Uuid
-  userId    String          @db.Uuid
-  name      String          @db.VarChar(60)
-  type      TransactionType
-  icon      String?
-  color     String?
+  id     String          @id @default(uuid()) @db.Uuid
+  userId String          @db.Uuid
+  name   String          @db.VarChar(60)
+  type   TransactionType
+  icon   String?
+  color  String?
 
-  createdAt DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime        @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
   budgets      Budget[]
   recurring    RecurringTransaction[]
@@ -93,37 +100,37 @@ model Category {
 // ---------------- TRANSACTION ----------------
 
 model Transaction {
-  id           String            @id @default(uuid()) @db.Uuid
-  userId       String            @db.Uuid
-  categoryId   String?           @db.Uuid
-  importBatchId String?          @db.Uuid
-  externalId   String?
+  id            String  @id @default(uuid()) @db.Uuid
+  userId        String  @db.Uuid
+  categoryId    String? @db.Uuid
+  importBatchId String? @db.Uuid
+  externalId    String?
 
-  amount       Decimal           @db.Decimal(14, 2)
-  type         TransactionType
-  source       TransactionSource @default(MANUAL)
-  description  String?           @db.VarChar(500)
-  transactionDate DateTime       @db.Timestamptz(3)
+  amount          Decimal           @db.Decimal(14, 2)
+  type            TransactionType
+  source          TransactionSource @default(MANUAL)
+  description     String?           @db.VarChar(500)
+  transactionDate DateTime          @db.Timestamptz(3)
 
-  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category   Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   importBatch ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
 
+  @@unique([importBatchId, externalId])
   @@index([userId, transactionDate])
   @@index([userId, type])
   @@index([userId, categoryId])
-  @@unique([importBatchId, externalId])
 }
 
 // ---------------- BUDGET ----------------
 
 model Budget {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  categoryId String  @db.Uuid
+  id         String @id @default(uuid()) @db.Uuid
+  userId     String @db.Uuid
+  categoryId String @db.Uuid
 
   amount    Decimal  @db.Decimal(14, 2)
   startDate DateTime @db.Date
@@ -150,33 +157,53 @@ model SavingsGoal {
   deadline      DateTime?  @db.Date
   status        GoalStatus @default(ACTIVE)
 
-  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime   @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movements SavingsMovement[]
 
   @@index([userId, status])
+}
+
+// ---------------- SAVINGS MOVEMENT LEDGER ----------------
+
+model SavingsMovement {
+  id       String              @id @default(uuid()) @db.Uuid
+  userId   String              @db.Uuid
+  goalId   String?             @db.Uuid
+  goalName String              @db.VarChar(100)
+  type     SavingsMovementType
+  amount   Decimal             @db.Decimal(14, 2)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal SavingsGoal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([goalId, createdAt])
 }
 
 // ---------------- RECURRING TRANSACTION ----------------
 
 model RecurringTransaction {
-  id              String              @id @default(uuid()) @db.Uuid
-  userId          String              @db.Uuid
-  categoryId      String              @db.Uuid
+  id         String @id @default(uuid()) @db.Uuid
+  userId     String @db.Uuid
+  categoryId String @db.Uuid
 
-  amount          Decimal             @db.Decimal(14, 2)
-  type            TransactionType
-  description     String?             @db.VarChar(500)
-  frequency       RecurrenceFrequency
+  amount      Decimal             @db.Decimal(14, 2)
+  type        TransactionType
+  description String?             @db.VarChar(500)
+  frequency   RecurrenceFrequency
 
-  startDate       DateTime            @db.Date
-  nextOccurrence  DateTime            @db.Date
-  endDate         DateTime?           @db.Date
-  isActive        Boolean             @default(true)
+  startDate      DateTime  @db.Date
+  nextOccurrence DateTime  @db.Date
+  endDate        DateTime? @db.Date
+  isActive       Boolean   @default(true)
 
-  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime            @updatedAt @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -187,14 +214,14 @@ model RecurringTransaction {
 // ---------------- NOTIFICATION ----------------
 
 model Notification {
-  id        String           @id @default(uuid()) @db.Uuid
-  userId    String           @db.Uuid
-  title     String           @db.VarChar(150)
-  message   String           @db.VarChar(500)
-  type      NotificationType @default(GENERAL)
-  isRead    Boolean          @default(false)
+  id      String           @id @default(uuid()) @db.Uuid
+  userId  String           @db.Uuid
+  title   String           @db.VarChar(150)
+  message String           @db.VarChar(500)
+  type    NotificationType @default(GENERAL)
+  isRead  Boolean          @default(false)
 
-  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -204,16 +231,16 @@ model Notification {
 // ---------------- CSV IMPORT BATCH ----------------
 
 model ImportBatch {
-  id          String       @id @default(uuid()) @db.Uuid
-  userId      String       @db.Uuid
-  fileName    String       @db.VarChar(255)
-  status      ImportStatus @default(PROCESSING)
-  totalRows   Int          @default(0)
-  importedRows Int         @default(0)
-  failedRows  Int          @default(0)
+  id           String       @id @default(uuid()) @db.Uuid
+  userId       String       @db.Uuid
+  fileName     String       @db.VarChar(255)
+  status       ImportStatus @default(PROCESSING)
+  totalRows    Int          @default(0)
+  importedRows Int          @default(0)
+  failedRows   Int          @default(0)
 
-  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
-  completedAt DateTime?    @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
@@ -230,7 +257,7 @@ model RefreshSession {
   expiresAt DateTime  @db.Timestamptz(3)
   revokedAt DateTime? @db.Timestamptz(3)
 
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

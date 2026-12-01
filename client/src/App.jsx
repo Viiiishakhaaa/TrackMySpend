@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Routes,
@@ -9,9 +10,12 @@ import { useAuth } from "./context/AuthContext";
 
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
+import Categories from "./pages/Categories";
+import Budgets from "./pages/Budgets";
+import SavingsGoals from "./pages/SavingsGoals";
+
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import Categories from "./pages/Categories";
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -61,11 +65,29 @@ function App() {
         <Route
           path="/categories"
           element={
-          <ProtectedRoute>
-             <Categories />
-          </ProtectedRoute>
-        }
-       />      
+            <ProtectedRoute>
+              <Categories />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/budgets"
+          element={
+            <ProtectedRoute>
+              <Budgets />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/savings-goals"
+          element={
+            <ProtectedRoute>
+              <SavingsGoals />
+            </ProtectedRoute>
+          }
+        />
 
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

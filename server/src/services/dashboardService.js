@@ -1,3 +1,4 @@
+
 import prisma from "../config/prisma.js";
 
 export const getDashboardSummary = async (userId) => {
@@ -15,14 +16,12 @@ export const getDashboardSummary = async (userId) => {
     1
   );
 
-  // Start of the month six months ago.
   const chartStart = new Date(
     now.getFullYear(),
     now.getMonth() - 5,
     1
   );
 
-  // Fetch the user's account and financial data.
   const [
     user,
     allIncome,
@@ -31,6 +30,8 @@ export const getDashboardSummary = async (userId) => {
     monthlyExpenses,
     chartTransactions,
     recentTransactions,
+    savingsMovements,
+    savedGoals,
   ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
@@ -41,18 +42,12 @@ export const getDashboardSummary = async (userId) => {
     }),
 
     prisma.transaction.aggregate({
-      where: {
-        userId,
-        type: "INCOME",
-      },
+      where: { userId, type: "INCOME" },
       _sum: { amount: true },
     }),
 
     prisma.transaction.aggregate({
-      where: {
-        userId,
-        type: "EXPENSE",
-      },
+      where: { userId, type: "EXPENSE" },
       _sum: { amount: true },
     }),
 
@@ -93,20 +88,25 @@ export const getDashboardSummary = async (userId) => {
         type: true,
         transactionDate: true,
       },
-      orderBy: {
-        transactionDate: "asc",
-      },
+      orderBy: { transactionDate: "asc" },
     }),
 
     prisma.transaction.findMany({
       where: { userId },
-      include: {
-        category: true,
-      },
-      orderBy: {
-        transactionDate: "desc",
-      },
+      include: { category: true },
+      orderBy: { transactionDate: "desc" },
       take: 5,
+    }),
+
+    prisma.savingsMovement.groupBy({
+      by: ["type"],
+      where: { userId },
+      _sum: { amount: true },
+    }),
+
+    prisma.savingsGoal.aggregate({
+      where: { userId },
+      _sum: { currentAmount: true },
     }),
   ]);
 
@@ -114,17 +114,46 @@ export const getDashboardSummary = async (userId) => {
     throw new Error("User not found");
   }
 
-  const initialBalance = Number(user.initialBalance);
+  const initialBalance = Number(user.initialBalance || 0);
   const totalIncome = Number(allIncome._sum.amount || 0);
   const totalExpenses = Number(allExpenses._sum.amount || 0);
 
   const thisMonthIncome = Number(monthlyIncome._sum.amount || 0);
   const thisMonthExpenses = Number(monthlyExpenses._sum.amount || 0);
 
-  const balance = initialBalance + totalIncome - totalExpenses;
+  const contributionTotal = savingsMovements
+    .filter((item) => item.type === "CONTRIBUTION")
+    .reduce(
+      (sum, item) => sum + Number(item._sum.amount || 0),
+      0
+    );
+
+  const returnedTotal = savingsMovements
+    .filter((item) =>
+      ["WITHDRAWAL", "GOAL_DELETION_RETURN"].includes(item.type)
+    )
+    .reduce(
+      (sum, item) => sum + Number(item._sum.amount || 0),
+      0
+    );
+
+  // Savings contributions move money out of available balance.
+  // Withdrawals and deleted-goal returns move it back.
+  const balance =
+    initialBalance +
+    totalIncome -
+    totalExpenses -
+    contributionTotal +
+    returnedTotal;
+
+  // This is monthly income minus monthly expenses.
+  // It is not the same as money currently held in savings goals.
   const savings = thisMonthIncome - thisMonthExpenses;
 
-  // Prepare six months of chart data.
+  const totalGoalSavings = Number(
+    savedGoals._sum.currentAmount || 0
+  );
+
   const monthlyData = [];
 
   for (let i = 5; i >= 0; i--) {
@@ -146,7 +175,6 @@ export const getDashboardSummary = async (userId) => {
 
   for (const transaction of chartTransactions) {
     const date = new Date(transaction.transactionDate);
-
     const key = `${date.getFullYear()}-${date.getMonth()}`;
 
     const month = monthlyData.find((item) => item.key === key);
@@ -176,13 +204,12 @@ export const getDashboardSummary = async (userId) => {
       totalIncome,
       totalExpenses,
       savings,
-
       thisMonthIncome,
       thisMonthExpenses,
+      totalGoalSavings,
     },
 
     cashFlow,
-
     recentTransactions,
   };
 };

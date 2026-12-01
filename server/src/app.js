@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -5,14 +6,16 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 
 import prisma from "./config/prisma.js";
-import authRoutes from "./routes/authRoutes.js";
 
-import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
-import errorMiddleware from "./middleware/errorMiddleware.js";
+import authRoutes from "./routes/authRoutes.js";
 import transactionRoutes from "./routes/transactionRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
+import budgetRoutes from "./routes/budgetRoutes.js";
+import savingsGoalRoutes from "./routes/savingsGoalRoutes.js";
 
+import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
+import errorMiddleware from "./middleware/errorMiddleware.js";
 
 const app = express();
 
@@ -62,11 +65,13 @@ app.get("/api/health/db", async (req, res) => {
   }
 });
 
-// Authentication routes
+// API routes
 app.use("/api/auth", authRoutes);
-app.use("/api/transactions",transactionRoutes);
-app.use("/api/dashboard",dashboardRoutes);
-app.use("/api/categories",categoryRoutes);
+app.use("/api/transactions", transactionRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/budgets", budgetRoutes);
+app.use("/api/savings-goals", savingsGoalRoutes);
 
 // Handle unknown routes
 app.use(notFoundMiddleware);
