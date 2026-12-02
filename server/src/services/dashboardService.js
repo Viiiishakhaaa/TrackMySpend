@@ -15,6 +15,12 @@ export const getDashboardSummary = async (userId) => {
     1
   );
 
+  const previousMonthStart = new Date(
+    now.getFullYear(),
+    now.getMonth() - 1,
+    1
+  );
+
   const chartStart = new Date(
     now.getFullYear(),
     now.getMonth() - 5,
@@ -27,6 +33,8 @@ export const getDashboardSummary = async (userId) => {
     allExpenses,
     monthlyIncome,
     monthlyExpenses,
+    previousMonthIncome,
+    previousMonthExpenses,
     chartTransactions,
     categoryTransactions,
     recentTransactions,
@@ -70,6 +78,30 @@ export const getDashboardSummary = async (userId) => {
         transactionDate: {
           gte: currentMonthStart,
           lt: nextMonthStart,
+        },
+      },
+      _sum: { amount: true },
+    }),
+
+    prisma.transaction.aggregate({
+      where: {
+        userId,
+        type: "INCOME",
+        transactionDate: {
+          gte: previousMonthStart,
+          lt: currentMonthStart,
+        },
+      },
+      _sum: { amount: true },
+    }),
+
+    prisma.transaction.aggregate({
+      where: {
+        userId,
+        type: "EXPENSE",
+        transactionDate: {
+          gte: previousMonthStart,
+          lt: currentMonthStart,
         },
       },
       _sum: { amount: true },
@@ -140,6 +172,9 @@ export const getDashboardSummary = async (userId) => {
   const thisMonthIncome = Number(monthlyIncome._sum.amount || 0);
   const thisMonthExpenses = Number(monthlyExpenses._sum.amount || 0);
 
+  const lastMonthIncome = Number(previousMonthIncome._sum.amount || 0);
+  const lastMonthExpenses = Number(previousMonthExpenses._sum.amount || 0);
+
   const contributionTotal = savingsMovements
     .filter((item) => item.type === "CONTRIBUTION")
     .reduce(
@@ -165,12 +200,64 @@ export const getDashboardSummary = async (userId) => {
     contributionTotal +
     returnedTotal;
 
-  // Monthly income minus monthly expenses.
   const savings = thisMonthIncome - thisMonthExpenses;
+  const lastMonthSavings = lastMonthIncome - lastMonthExpenses;
 
   const totalGoalSavings = Number(
     savedGoals._sum.currentAmount || 0
   );
+
+  const getPercentageChange = (current, previous) => {
+    if (previous === 0) {
+      return current === 0 ? 0 : null;
+    }
+
+    return ((current - previous) / Math.abs(previous)) * 100;
+  };
+
+  const monthLabel = (date) =>
+    date.toLocaleString("en-IN", {
+      month: "long",
+      year: "numeric",
+    });
+
+  const monthlyComparison = {
+    currentMonth: {
+      label: monthLabel(currentMonthStart),
+      income: thisMonthIncome,
+      expenses: thisMonthExpenses,
+      netCashFlow: savings,
+    },
+    previousMonth: {
+      label: monthLabel(previousMonthStart),
+      income: lastMonthIncome,
+      expenses: lastMonthExpenses,
+      netCashFlow: lastMonthSavings,
+    },
+    changes: {
+      income: {
+        amount: thisMonthIncome - lastMonthIncome,
+        percentage: getPercentageChange(
+          thisMonthIncome,
+          lastMonthIncome
+        ),
+      },
+      expenses: {
+        amount: thisMonthExpenses - lastMonthExpenses,
+        percentage: getPercentageChange(
+          thisMonthExpenses,
+          lastMonthExpenses
+        ),
+      },
+      netCashFlow: {
+        amount: savings - lastMonthSavings,
+        percentage: getPercentageChange(
+          savings,
+          lastMonthSavings
+        ),
+      },
+    },
+  };
 
   const monthlyData = [];
 
@@ -214,7 +301,6 @@ export const getDashboardSummary = async (userId) => {
     expenses: month.expenses,
   }));
 
-  // Group this month's expenses by category for the dashboard chart.
   const categoryTotals = new Map();
 
   for (const transaction of categoryTransactions) {
@@ -250,5 +336,6 @@ export const getDashboardSummary = async (userId) => {
     cashFlow,
     categoryExpenses,
     recentTransactions,
+    monthlyComparison,
   };
 };

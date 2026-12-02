@@ -48,6 +48,11 @@ const menu = [
     icon: Repeat2,
     path: "/recurring-transactions",
   },
+  {
+    label: "Monthly Comparison",
+    icon: CalendarDays,
+    path: "/monthly-comparison",
+  },
 ];
 
 const CATEGORY_COLORS = [
@@ -278,10 +283,7 @@ function Dashboard() {
                 title="Refresh dashboard"
                 aria-label="Refresh dashboard"
               >
-                <RefreshCw
-                  size={17}
-                  className={loading ? "lux-spin" : ""}
-                />
+                <RefreshCw size={17} className={loading ? "lux-spin" : ""} />
               </button>
 
               <button
@@ -341,9 +343,7 @@ function Dashboard() {
 
               <div className="lux-hero-stat">
                 <span>Saved in goals</span>
-                <strong>
-                  {loading ? "—" : formatMoney(totalGoalSavings)}
-                </strong>
+                <strong>{loading ? "—" : formatMoney(totalGoalSavings)}</strong>
                 <i className="lux-stat-rule lux-rule-goals" />
               </div>
             </div>
@@ -409,6 +409,26 @@ function Dashboard() {
             </article>
           </section>
 
+          <section className="lux-panel lux-comparison-panel">
+            <div className="lux-panel-heading">
+              <div>
+                <p className="lux-eyebrow">MONTH-OVER-MONTH</p>
+                <h3>Monthly comparison</h3>
+                <p className="lux-panel-subtitle">
+                  Compare any two months and explore category-wise spending.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="lux-primary-button"
+                onClick={() => navigate("/monthly-comparison")}
+              >
+                Open comparison <ChevronRight size={16} />
+              </button>
+            </div>
+          </section>
+
           <div className="lux-content-grid">
             <section className="lux-panel lux-chart-panel">
               <div className="lux-panel-heading">
@@ -460,7 +480,7 @@ function Dashboard() {
                             stopColor="#c6a66b"
                             stopOpacity={0}
                           />
-                          </linearGradient>
+                        </linearGradient>
                         <linearGradient
                           id="luxExpenseGradient"
                           x1="0"
@@ -673,10 +693,7 @@ function Dashboard() {
                       </Pie>
 
                       <Tooltip
-                        formatter={(value, name) => [
-                          formatMoney(value),
-                          name,
-                        ]}
+                        formatter={(value, name) => [formatMoney(value), name]}
                         contentStyle={{
                           background: "#202321",
                           border: "1px solid #444941",
@@ -726,9 +743,7 @@ function Dashboard() {
                               minWidth: 9,
                               borderRadius: "50%",
                               background:
-                                CATEGORY_COLORS[
-                                  index % CATEGORY_COLORS.length
-                                ],
+                                CATEGORY_COLORS[index % CATEGORY_COLORS.length],
                             }}
                           />
                           <span

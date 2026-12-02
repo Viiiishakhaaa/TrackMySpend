@@ -15,6 +15,7 @@ import Categories from "./pages/Categories";
 import Budgets from "./pages/Budgets";
 import SavingsGoals from "./pages/SavingsGoals";
 import RecurringTransactions from "./pages/RecurringTransactions";
+import MonthlyComparison from "./pages/MonthlyComparison";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -62,6 +63,15 @@ function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/monthly-comparison"
+          element={
+            <ProtectedRoute>
+              <MonthlyComparison />
             </ProtectedRoute>
           }
         />

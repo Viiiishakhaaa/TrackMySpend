@@ -2357,3 +2357,147 @@ tr:last-child td {
     font-size: 10px;
   }
 }
+
+/* ===== Monthly Comparison — Dark Luxury ===== */
+
+.lux-comparison-panel {
+  margin-top: 18px;
+  padding: 22px;
+  border: 1px solid #30342f;
+  border-radius: 12px;
+  background: #1b1e1a;
+  color: #eee9df;
+}
+
+.lux-comparison-periods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.lux-comparison-period-label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 15px;
+  border: 1px solid #343832;
+  border-radius: 9px;
+  background: #20231e;
+  color: #8d9389;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.lux-comparison-period-label strong {
+  color: #e9e3d7;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.lux-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lux-comparison-card {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #30342f;
+  border-radius: 10px;
+  background: #20231e;
+}
+
+.lux-comparison-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #a0a398;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lux-comparison-current,
+.lux-comparison-previous {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.lux-comparison-current > span,
+.lux-comparison-previous > span {
+  color: #858b82;
+  font-size: 10px;
+}
+
+.lux-comparison-current strong {
+  color: #eee9df;
+  font-size: clamp(17px, 1.8vw, 23px);
+  font-weight: 750;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+
+.lux-comparison-previous strong {
+  color: #b1b2a8;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.lux-comparison-change {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #343832;
+  color: #b8b7ad;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.lux-comparison-change-icon {
+  flex: 0 0 auto;
+}
+
+.lux-comparison-positive {
+  color: #a5bd9b;
+}
+
+.lux-comparison-negative {
+  color: #d19a8e;
+}
+
+.lux-comparison-neutral {
+  color: #b8b7ad;
+}
+
+@media (max-width: 850px) {
+  .lux-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .lux-comparison-panel {
+    padding: 17px 14px;
+  }
+
+  .lux-comparison-periods {
+    grid-template-columns: 1fr;
+  }
+
+  .lux-comparison-card {
+    padding: 16px;
+  }
+}
