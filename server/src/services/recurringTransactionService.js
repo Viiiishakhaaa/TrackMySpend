@@ -1,7 +1,6 @@
 import prisma from "../config/prisma.js";
 import ApiError from "../utils/ApiError.js";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { checkBudgetNotifications } from "./notificationService.js";
 
 const toDateOnly = (value) => {
   if (value instanceof Date) {
@@ -14,7 +13,9 @@ const toDateOnly = (value) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
     if (match) {
-      return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+      return new Date(
+        Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      );
     }
   }
 
@@ -162,7 +163,10 @@ export const updateRecurringTransaction = async (userId, recurringId, data) => {
   }
 
   const startDate =
-    data.startDate !== undefined ? toDateOnly(data.startDate) : existing.startDate;
+    data.startDate !== undefined
+      ? toDateOnly(data.startDate)
+      : existing.startDate;
+
   const endDate =
     data.endDate !== undefined
       ? data.endDate
@@ -268,6 +272,10 @@ export const processDueRecurringTransactions = async (userId) => {
         });
 
         createdCount += 1;
+
+        if (rule.type === "EXPENSE") {
+          await checkBudgetNotifications(userId, occurrence);
+        }
       } catch (error) {
         // The unique recurringRuleId + recurringOccurrenceDate constraint
         // prevents duplicate generation if this endpoint is called again.

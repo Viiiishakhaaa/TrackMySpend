@@ -12,9 +12,12 @@ import {
   Receipt,
   RefreshCw,
   CalendarDays,
+  FileDown,
 } from "lucide-react";
 
 import api from "../services/api";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 
 const emptyForm = {
   amount: "",
@@ -214,6 +217,241 @@ function Transactions() {
     .filter((item) => item.type === "EXPENSE")
     .reduce((sum, item) => sum + Number(item.amount), 0);
 
+  const handleExportReport = async () => {
+    try {
+      setError("");
+      const reportMonth = (
+        endDate || startDate || new Date().toISOString().slice(0, 10)
+      ).slice(0, 7);
+      let budgets = [];
+
+      try {
+        const budgetResponse = await api.get(`/budgets?month=${reportMonth}`);
+        const budgetData = budgetResponse.data?.data;
+        budgets = Array.isArray(budgetData?.budgets)
+          ? budgetData.budgets
+          : Array.isArray(budgetData)
+            ? budgetData
+            : [];
+      } catch {
+        // Budget data is optional; transaction reporting should still work.
+      }
+
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
+      const reportTransactions = dateFilteredTransactions;
+      const income = reportTransactions
+        .filter((item) => item.type === "INCOME")
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const expenses = reportTransactions
+        .filter((item) => item.type === "EXPENSE")
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const categoryTotals = {};
+      reportTransactions
+        .filter((item) => item.type === "EXPENSE")
+        .forEach((item) => {
+          const name = item.category?.name || "Uncategorized";
+          categoryTotals[name] =
+            (categoryTotals[name] || 0) + Number(item.amount || 0);
+        });
+
+      // Use ASCII currency text in PDFs. jsPDF's default font does not reliably
+      // contain the rupee glyph, which was appearing as stray characters.
+      const pdfMoney = (value) =>
+        `INR ${new Intl.NumberFormat("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(Number(value || 0))}`;
+      const gold = [197, 164, 109];
+      const ink = [35, 34, 30];
+      const muted = [105, 103, 95];
+      const line = [222, 219, 211];
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 14;
+      const contentWidth = pageWidth - margin * 2;
+
+      // Clean editorial header and restrained TrackMySpend gold accent.
+      doc.setFillColor(...ink);
+      doc.rect(0, 0, pageWidth, 39, "F");
+      doc.setFillColor(...gold);
+      doc.rect(margin, 12, 1.5, 16, "F");
+      doc.setTextColor(248, 245, 237);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(17);
+      doc.text("TrackMySpend", margin + 6, 18);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(220, 215, 204);
+      doc.text("FINANCIAL REPORT", margin + 6, 25);
+      doc.setFontSize(10);
+      doc.text(
+        `Period: ${startDate || "All dates"} — ${endDate || "Present"}`,
+        pageWidth - margin,
+        18,
+        { align: "right" }
+      );
+      doc.text(
+        `Generated ${new Date().toLocaleDateString("en-IN")}`,
+        pageWidth - margin,
+        25,
+        { align: "right" }
+      );
+
+      // Four compact summary metrics.
+      const metrics = [
+        ["TRANSACTIONS", String(reportTransactions.length)],
+        ["TOTAL INCOME", pdfMoney(income)],
+        ["TOTAL EXPENSES", pdfMoney(expenses)],
+        ["NET CASH FLOW", pdfMoney(income - expenses)],
+      ];
+      const metricGap = 3;
+      const metricWidth = (contentWidth - metricGap * 3) / 4;
+      let metricY = 46;
+      metrics.forEach(([label, value], index) => {
+        const x = margin + index * (metricWidth + metricGap);
+        doc.setDrawColor(...line);
+        doc.setFillColor(250, 249, 246);
+        doc.roundedRect(x, metricY, metricWidth, 23, 2, 2, "FD");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        doc.setTextColor(...muted);
+        doc.text(label, x + 3, metricY + 6);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(index === 0 ? 12 : 9);
+        doc.setTextColor(...ink);
+        doc.text(value, x + 3, metricY + 15);
+      });
+
+      const tableTheme = {
+        theme: "grid",
+        styles: {
+          font: "helvetica",
+          fontSize: 8.5,
+          textColor: ink,
+          lineColor: line,
+          lineWidth: 0.15,
+          cellPadding: { top: 3, right: 3, bottom: 3, left: 3 },
+          overflow: "linebreak",
+        },
+        headStyles: {
+          fillColor: ink,
+          textColor: [248, 245, 237],
+          fontStyle: "bold",
+          fontSize: 8,
+        },
+        alternateRowStyles: { fillColor: [250, 249, 246] },
+        margin: { left: margin, right: margin },
+      };
+
+      let y = 77;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(...ink);
+      doc.text("Category summary", margin, y);
+      autoTable(doc, {
+        ...tableTheme,
+        startY: y + 4,
+        head: [["Category", "Total expenses"]],
+        body: Object.entries(categoryTotals).map(([name, amount]) => [
+          name,
+          pdfMoney(amount),
+        ]),
+        columnStyles: { 1: { halign: "right", cellWidth: 48 } },
+      });
+
+      y = (doc.lastAutoTable?.finalY || y + 8) + 9;
+      if (y > 245) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(...ink);
+      doc.text("Budget information", margin, y);
+      autoTable(doc, {
+        ...tableTheme,
+        startY: y + 4,
+        head: [["Budget", "Limit", "Spent", "Remaining"]],
+        body: budgets.length
+          ? budgets.map((budget) => {
+              const limit = Number(
+                budget.limit ?? budget.amount ?? budget.budgetAmount ?? 0
+              );
+              const spent = Number(
+                budget.spent ?? budget.totalSpent ?? budget.usedAmount ?? 0
+              );
+              return [
+                budget.category?.name ||
+                  budget.categoryName ||
+                  "Overall monthly budget",
+                pdfMoney(limit),
+                pdfMoney(spent),
+                pdfMoney(limit - spent),
+              ];
+            })
+          : [["Budget data unavailable", "—", "—", "—"]],
+        columnStyles: {
+          1: { halign: "right", cellWidth: 38 },
+          2: { halign: "right", cellWidth: 38 },
+          3: { halign: "right", cellWidth: 38 },
+        },
+      });
+
+      y = (doc.lastAutoTable?.finalY || y + 8) + 9;
+      if (y > 245) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(...ink);
+      doc.text("Transaction history", margin, y);
+      autoTable(doc, {
+        ...tableTheme,
+        startY: y + 4,
+        head: [["Date", "Description", "Category", "Type", "Amount"]],
+        body: reportTransactions.map((item) => [
+          new Date(item.transactionDate).toLocaleDateString("en-IN"),
+          item.description?.trim() || "No description",
+          item.category?.name || "Uncategorized",
+          item.type === "INCOME" ? "Income" : "Expense",
+          pdfMoney(item.amount),
+        ]),
+        styles: {
+          ...tableTheme.styles,
+          fontSize: 8,
+          cellPadding: { top: 2.8, right: 2.5, bottom: 2.8, left: 2.5 },
+        },
+        columnStyles: {
+          0: { cellWidth: 25 },
+          1: { cellWidth: 58 },
+          2: { cellWidth: 42 },
+          3: { cellWidth: 22 },
+          4: { halign: "right" },
+        },
+      });
+
+      // Consistent, quiet footer on every page.
+      const pageCount = doc.getNumberOfPages();
+      for (let page = 1; page <= pageCount; page += 1) {
+        doc.setPage(page);
+        const pageHeight = doc.internal.pageSize.getHeight();
+        doc.setDrawColor(...line);
+        doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(...muted);
+        doc.text("TrackMySpend • Personal financial overview", margin, pageHeight - 7);
+        doc.text(`Page ${page} of ${pageCount}`, pageWidth - margin, pageHeight - 7, {
+          align: "right",
+        });
+      }
+
+      doc.save(`TrackMySpend-Report-${reportMonth}.pdf`);
+    } catch (err) {
+      setError("Unable to generate the PDF report. Please try again.");
+    }
+  };
+
   const clearDateFilters = () => {
     setStartDate("");
     setEndDate("");
@@ -370,10 +608,17 @@ function Transactions() {
           </p>
         </div>
 
-        <button style={theme.button} onClick={openAddModal}>
-          <Plus size={18} />
-          Add Transaction
-        </button>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <button onClick={handleExportReport} style={theme.secondaryButton}>
+            <FileDown size={16} />
+            Export PDF
+          </button>
+
+          <button style={theme.button} onClick={openAddModal}>
+            <Plus size={18} />
+            Add Transaction
+          </button>
+        </div>
       </div>
 
       {error && (

@@ -19,6 +19,9 @@ import {
   ArrowDownLeft,
   CircleDollarSign,
   Repeat2,
+  Bell,
+  CheckCheck,
+  X,
 } from "lucide-react";
 
 import {
@@ -75,6 +78,12 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationError, setNotificationError] = useState("");
+
   const userName = user?.name || "My Account";
   const firstName = userName.split(" ")[0];
   const initial = userName.charAt(0).toUpperCase();
@@ -116,8 +125,35 @@ function Dashboard() {
     }
   };
 
+  const fetchNotifications = async (showLoader = false) => {
+    try {
+      if (showLoader) setNotificationsLoading(true);
+      setNotificationError("");
+
+      const response = await api.get("/notifications");
+      const data = response.data?.data || {};
+
+      setNotifications(data.notifications || []);
+      setUnreadCount(Number(data.unreadCount || 0));
+    } catch (err) {
+      console.error("Notifications fetch failed:", err);
+      setNotificationError(
+        err.response?.data?.message || "Unable to load notifications."
+      );
+    } finally {
+      if (showLoader) setNotificationsLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchDashboard();
+    fetchNotifications();
+
+    const intervalId = setInterval(() => {
+      fetchNotifications();
+    }, 30000);
+
+    return () => clearInterval(intervalId);
   }, []);
 
   const handleLogout = async () => {
@@ -126,6 +162,48 @@ function Dashboard() {
       navigate("/login", { replace: true });
     } catch (err) {
       console.error("Logout failed:", err);
+    }
+  };
+
+  const handleMarkNotificationRead = async (notification) => {
+    if (notification.isRead) return;
+
+    try {
+      await api.patch(`/notifications/${notification.id}/read`, {
+        isRead: true,
+      });
+
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notification.id ? { ...item, isRead: true } : item
+        )
+      );
+
+      setUnreadCount((count) => Math.max(0, count - 1));
+    } catch (err) {
+      console.error("Mark notification as read failed:", err);
+      setNotificationError(
+        err.response?.data?.message || "Unable to mark notification as read."
+      );
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    if (unreadCount === 0) return;
+
+    try {
+      await api.patch("/notifications/read-all");
+
+      setNotifications((current) =>
+        current.map((notification) => ({ ...notification, isRead: true }))
+      );
+      setUnreadCount(0);
+    } catch (err) {
+      console.error("Mark all notifications as read failed:", err);
+      setNotificationError(
+        err.response?.data?.message ||
+          "Unable to mark all notifications as read."
+      );
     }
   };
 
@@ -177,6 +255,17 @@ function Dashboard() {
       day: "numeric",
       month: "short",
       year: "numeric",
+    });
+  };
+
+  const formatNotificationDate = (date) => {
+    if (!date) return "";
+
+    return new Date(date).toLocaleString("en-IN", {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
     });
   };
 
@@ -255,9 +344,270 @@ function Dashboard() {
           <div className="lux-breadcrumb">
             Workspace <span>/</span> <strong>Dashboard</strong>
           </div>
+
           <div className="lux-topbar-right">
             <span className="lux-live-dot" />
             <span className="lux-live-label">Your finances</span>
+
+            <div className="lux-notification-wrap" style={{ position: "relative" }}>
+              <button
+                type="button"
+                className="lux-icon-button lux-notification-button"
+                onClick={() => {
+                  const nextOpen = !notificationsOpen;
+                  setNotificationsOpen(nextOpen);
+                  if (nextOpen) fetchNotifications(true);
+                }}
+                title="Notifications"
+                aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+                aria-expanded={notificationsOpen}
+                style={{ position: "relative" }}
+              >
+                <Bell size={18} />
+                {unreadCount > 0 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: "-4px",
+                      right: "-4px",
+                      minWidth: "17px",
+                      height: "17px",
+                      padding: "0 4px",
+                      borderRadius: "999px",
+                      background: "#b97b72",
+                      color: "#fff",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      border: "2px solid #171a18",
+                    }}
+                  >
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div
+                  className="lux-notification-dropdown"
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 12px)",
+                    right: 0,
+                    width: "min(380px, calc(100vw - 32px))",
+                    maxHeight: "min(520px, 75vh)",
+                    overflowY: "auto",
+                    zIndex: 1000,
+                    background: "#202321",
+                    border: "1px solid #444941",
+                    borderRadius: "12px",
+                    boxShadow: "0 18px 50px rgba(0,0,0,0.4)",
+                    color: "#f2eee5",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      padding: "16px",
+                      borderBottom: "1px solid #303431",
+                    }}
+                  >
+                    <div>
+                      <strong style={{ fontSize: "14px" }}>Notifications</strong>
+                      <p
+                        style={{
+                          margin: "4px 0 0",
+                          color: "#8d938d",
+                          fontSize: "12px",
+                        }}
+                      >
+                        {unreadCount
+                          ? `${unreadCount} unread`
+                          : "You're all caught up"}
+                      </p>
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleMarkAllRead}
+                          title="Mark all as read"
+                          aria-label="Mark all notifications as read"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "5px",
+                            border: 0,
+                            background: "transparent",
+                            color: "#c6a66b",
+                            fontSize: "11px",
+                            cursor: "pointer",
+                            padding: "5px",
+                          }}
+                        >
+                          <CheckCheck size={14} />
+                          Mark all read
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setNotificationsOpen(false)}
+                        title="Close notifications"
+                        aria-label="Close notifications"
+                        style={{
+                          display: "inline-flex",
+                          border: 0,
+                          background: "transparent",
+                          color: "#8d938d",
+                          cursor: "pointer",
+                          padding: "5px",
+                        }}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {notificationError && (
+                    <p
+                      role="alert"
+                      style={{
+                        margin: "12px 16px",
+                        color: "#d89b91",
+                        fontSize: "12px",
+                      }}
+                    >
+                      {notificationError}
+                    </p>
+                  )}
+
+                  {notificationsLoading ? (
+                    <p
+                      style={{
+                        padding: "22px 16px",
+                        margin: 0,
+                        color: "#8d938d",
+                        fontSize: "13px",
+                        textAlign: "center",
+                      }}
+                    >
+                      Loading notifications…
+                    </p>
+                  ) : notifications.length === 0 ? (
+                    <p
+                      style={{
+                        padding: "24px 16px",
+                        margin: 0,
+                        color: "#8d938d",
+                        fontSize: "13px",
+                        textAlign: "center",
+                      }}
+                    >
+                      No notifications yet.
+                    </p>
+                  ) : (
+                    <div>
+                      {notifications.map((notification) => (
+                        <div
+                          key={notification.id}
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "10px",
+                            padding: "14px 16px",
+                            borderBottom: "1px solid #303431",
+                            background: notification.isRead
+                              ? "transparent"
+                              : "rgba(198,166,107,0.07)",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: "7px",
+                              height: "7px",
+                              minWidth: "7px",
+                              borderRadius: "50%",
+                              marginTop: "6px",
+                              background: notification.isRead
+                                ? "transparent"
+                                : "#c6a66b",
+                              border: notification.isRead
+                                ? "1px solid #555b53"
+                                : "none",
+                            }}
+                          />
+
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <strong
+                              style={{
+                                display: "block",
+                                fontSize: "13px",
+                                lineHeight: 1.4,
+                                color: "#f2eee5",
+                              }}
+                            >
+                              {notification.title}
+                            </strong>
+
+                            <p
+                              style={{
+                                margin: "5px 0 7px",
+                                color: "#b5b8b0",
+                                fontSize: "12px",
+                                lineHeight: 1.5,
+                                overflowWrap: "anywhere",
+                              }}
+                            >
+                              {notification.message}
+                            </p>
+
+                            <span
+                              style={{
+                                color: "#858b83",
+                                fontSize: "10px",
+                              }}
+                            >
+                              {formatNotificationDate(notification.createdAt)}
+                            </span>
+                          </div>
+
+                          {!notification.isRead && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleMarkNotificationRead(notification)
+                              }
+                              title="Mark as read"
+                              aria-label={`Mark "${notification.title}" as read`}
+                              style={{
+                                flexShrink: 0,
+                                border: "1px solid #444941",
+                                borderRadius: "6px",
+                                background: "transparent",
+                                color: "#c6a66b",
+                                fontSize: "10px",
+                                cursor: "pointer",
+                                padding: "5px 7px",
+                              }}
+                            >
+                              Read
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="lux-top-avatar" title={userName}>
               {initial}
             </div>

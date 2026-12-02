@@ -1,5 +1,6 @@
 import prisma from "../config/prisma.js";
 import ApiError from "../utils/ApiError.js";
+import { checkBudgetNotifications } from "./notificationService.js";
 
 const parseDateFilter = (value, fieldName) => {
   if (!value) return null;
@@ -62,10 +63,16 @@ const validateCategory = async (categoryId, userId, type) => {
   }
 };
 
+const checkExpenseBudgetNotifications = async (userId, transaction) => {
+  if (transaction.type !== "EXPENSE") return;
+
+  await checkBudgetNotifications(userId, transaction.transactionDate);
+};
+
 export const createTransaction = async (userId, data) => {
   await validateCategory(data.categoryId, userId, data.type);
 
-  return prisma.transaction.create({
+  const transaction = await prisma.transaction.create({
     data: {
       userId,
       amount: data.amount,
@@ -79,6 +86,10 @@ export const createTransaction = async (userId, data) => {
       category: true,
     },
   });
+
+  await checkExpenseBudgetNotifications(userId, transaction);
+
+  return transaction;
 };
 
 export const getTransactions = async (userId, filters = {}) => {
@@ -167,7 +178,7 @@ export const updateTransaction = async (userId, transactionId, data) => {
 
   await validateCategory(updatedCategoryId, userId, updatedType);
 
-  return prisma.transaction.update({
+  const transaction = await prisma.transaction.update({
     where: {
       id: transactionId,
     },
@@ -188,6 +199,10 @@ export const updateTransaction = async (userId, transactionId, data) => {
       category: true,
     },
   });
+
+  await checkExpenseBudgetNotifications(userId, transaction);
+
+  return transaction;
 };
 
 export const deleteTransaction = async (userId, transactionId) => {

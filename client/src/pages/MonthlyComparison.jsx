@@ -64,6 +64,94 @@ const getMonthOptions = () => {
 
 const monthOptions = getMonthOptions();
 
+const chartColors = {
+  first: "#8b8174",
+  second: "#d6b879",
+  track: "rgba(214, 184, 121, 0.12)",
+  text: "#c8c0b5",
+  border: "rgba(214, 184, 121, 0.18)",
+};
+
+function BarPair({ firstValue, secondValue, maxValue, formatMoney }) {
+  const safeMax = maxValue > 0 ? maxValue : 1;
+  const firstWidth = Math.max(0, (Number(firstValue || 0) / safeMax) * 100);
+  const secondWidth = Math.max(0, (Number(secondValue || 0) / safeMax) * 100);
+
+  return (
+    <div style={{ display: "grid", gap: 10 }}>
+      <div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 12,
+            marginBottom: 5,
+            color: chartColors.text,
+            fontSize: 12,
+          }}
+        >
+          <span>First month</span>
+          <strong>{formatMoney(firstValue)}</strong>
+        </div>
+
+        <div
+          style={{
+            height: 10,
+            background: chartColors.track,
+            borderRadius: 20,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              width: `${Math.min(firstWidth, 100)}%`,
+              height: "100%",
+              background: chartColors.first,
+              borderRadius: 20,
+              transition: "width 250ms ease",
+            }}
+          />
+        </div>
+      </div>
+
+      <div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 12,
+            marginBottom: 5,
+            color: chartColors.text,
+            fontSize: 12,
+          }}
+        >
+          <span>Second month</span>
+          <strong>{formatMoney(secondValue)}</strong>
+        </div>
+
+        <div
+          style={{
+            height: 10,
+            background: chartColors.track,
+            borderRadius: 20,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              width: `${Math.min(secondWidth, 100)}%`,
+              height: "100%",
+              background: chartColors.second,
+              borderRadius: 20,
+              transition: "width 250ms ease",
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function MonthlyComparison() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -215,9 +303,56 @@ function MonthlyComparison() {
   const firstCategoryMap = new Map(
     firstCategories.map((item) => [item.name, Number(item.amount || 0)])
   );
+
   const secondCategoryMap = new Map(
     secondCategories.map((item) => [item.name, Number(item.amount || 0)])
   );
+
+  const metricMax = Math.max(
+    0,
+    ...metrics.flatMap((metric) => [
+      Number(metric.firstValue || 0),
+      Number(metric.secondValue || 0),
+    ])
+  );
+
+  const categoryMax = Math.max(
+    0,
+    ...categoryNames.flatMap((name) => [
+      firstCategoryMap.get(name) || 0,
+      secondCategoryMap.get(name) || 0,
+    ])
+  );
+
+  const chartPanelStyle = {
+    border: `1px solid ${chartColors.border}`,
+    borderRadius: 12,
+    padding: 18,
+    background: "rgba(255, 255, 255, 0.015)",
+  };
+
+  const chartTitleStyle = {
+    margin: "0 0 14px",
+    color: "#eee5d8",
+    fontSize: 14,
+    fontWeight: 600,
+  };
+
+  const legendItemStyle = {
+    display: "flex",
+    alignItems: "center",
+    gap: 7,
+    color: chartColors.text,
+    fontSize: 12,
+  };
+
+  const legendDotStyle = (color) => ({
+    width: 9,
+    height: 9,
+    borderRadius: "50%",
+    background: color,
+    display: "inline-block",
+  });
 
   return (
     <div className="lux-app">
@@ -431,10 +566,144 @@ function MonthlyComparison() {
               <section className="lux-panel">
                 <div className="lux-panel-heading">
                   <div>
+                    <p className="lux-eyebrow">VISUAL COMPARISON</p>
+                    <h3>Income, expenses & cash flow</h3>
+                    <p className="lux-panel-subtitle">
+                      Compare the recorded amounts for each selected month.
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 18,
+                    marginBottom: 18,
+                  }}
+                >
+                  <div style={legendItemStyle}>
+                    <span style={legendDotStyle(chartColors.first)} />
+                    <span>{first?.label}</span>
+                  </div>
+                  <div style={legendItemStyle}>
+                    <span style={legendDotStyle(chartColors.second)} />
+                    <span>{second?.label}</span>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: 14,
+                  }}
+                >
+                  {metrics.map((metric) => (
+                    <article style={chartPanelStyle} key={metric.key}>
+                      <h4 style={chartTitleStyle}>{metric.label}</h4>
+                      <BarPair
+                        firstValue={metric.firstValue}
+                        secondValue={metric.secondValue}
+                        maxValue={metricMax}
+                        formatMoney={formatMoney}
+                      />
+                    </article>
+                  ))}
+                </div>
+              </section>
+
+              <section className="lux-panel">
+                <div className="lux-panel-heading">
+                  <div>
+                    <p className="lux-eyebrow">CATEGORY VISUALISATION</p>
+                    <h3>Category-wise expense comparison</h3>
+                    <p className="lux-panel-subtitle">
+                      Compare spending in each category across the selected
+                      months.
+                    </p>
+                  </div>
+                </div>
+
+                {categoryNames.length === 0 ? (
+                  <p className="lux-chart-state">
+                    No expenses recorded in either selected month.
+                  </p>
+                ) : (
+                  <>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 18,
+                        marginBottom: 18,
+                      }}
+                    >
+                      <div style={legendItemStyle}>
+                        <span style={legendDotStyle(chartColors.first)} />
+                        <span>{first?.label}</span>
+                      </div>
+                      <div style={legendItemStyle}>
+                        <span style={legendDotStyle(chartColors.second)} />
+                        <span>{second?.label}</span>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "repeat(auto-fit, minmax(240px, 1fr))",
+                        gap: 14,
+                      }}
+                    >
+                      {categoryNames.map((name) => {
+                        const firstAmount = firstCategoryMap.get(name) || 0;
+                        const secondAmount = secondCategoryMap.get(name) || 0;
+                        const difference = secondAmount - firstAmount;
+
+                        return (
+                          <article style={chartPanelStyle} key={name}>
+                            <h4 style={chartTitleStyle}>{name}</h4>
+
+                            <BarPair
+                              firstValue={firstAmount}
+                              secondValue={secondAmount}
+                              maxValue={categoryMax}
+                              formatMoney={formatMoney}
+                            />
+
+                            <div
+                              className={`lux-comparison-change ${getTone(
+                                difference,
+                                "expenses"
+                              )}`}
+                              style={{ marginTop: 14 }}
+                            >
+                              {difference > 0 ? "+" : difference < 0 ? "−" : ""}
+                              {formatMoney(Math.abs(difference))}
+                              {" · "}
+                              {difference > 0
+                                ? "Higher spending"
+                                : difference < 0
+                                  ? "Lower spending"
+                                  : "No change"}
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </section>
+
+              <section className="lux-panel">
+                <div className="lux-panel-heading">
+                  <div>
                     <p className="lux-eyebrow">SPENDING BREAKDOWN</p>
                     <h3>Category-wise expenses</h3>
                     <p className="lux-panel-subtitle">
-                      Compare how much was spent in each category.
+                      Exact amounts for each category in both months.
                     </p>
                   </div>
                 </div>

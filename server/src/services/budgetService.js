@@ -38,6 +38,21 @@ const getMonthPeriod = (month) => {
   };
 };
 
+const getMonthFromDate = (date) => {
+  const value = new Date(date);
+
+  return `${value.getUTCFullYear()}-${String(
+    value.getUTCMonth() + 1
+  ).padStart(2, "0")}`;
+};
+
+const checkBudgetNotificationsForMonth = async (userId, month) => {
+  // Dynamic import avoids a static circular dependency:
+  // notificationService imports budgetService to calculate spending.
+  const { checkBudgetNotifications } = await import("./notificationService.js");
+  await checkBudgetNotifications(userId, month);
+};
+
 // ---------------- CATEGORY-WISE BUDGETS ----------------
 
 export const getBudgets = async (userId, month) => {
@@ -80,10 +95,7 @@ export const getBudgets = async (userId, month) => {
 
   for (const item of spending) {
     if (item.categoryId) {
-      spendingMap.set(
-        item.categoryId,
-        Number(item._sum.amount || 0)
-      );
+      spendingMap.set(item.categoryId, Number(item._sum.amount || 0));
     }
   }
 
@@ -144,8 +156,10 @@ export const createBudget = async (userId, data) => {
     );
   }
 
+  let budget;
+
   try {
-    return await prisma.budget.create({
+    budget = await prisma.budget.create({
       data: {
         userId,
         categoryId: data.categoryId,
@@ -167,6 +181,10 @@ export const createBudget = async (userId, data) => {
 
     throw error;
   }
+
+  await checkBudgetNotificationsForMonth(userId, data.month);
+
+  return budget;
 };
 
 export const updateBudget = async (userId, budgetId, amount) => {
@@ -181,7 +199,7 @@ export const updateBudget = async (userId, budgetId, amount) => {
     throw new ApiError(404, "Budget not found");
   }
 
-  return prisma.budget.update({
+  const updatedBudget = await prisma.budget.update({
     where: {
       id: budgetId,
     },
@@ -192,6 +210,13 @@ export const updateBudget = async (userId, budgetId, amount) => {
       category: true,
     },
   });
+
+  await checkBudgetNotificationsForMonth(
+    userId,
+    getMonthFromDate(budget.startDate)
+  );
+
+  return updatedBudget;
 };
 
 export const deleteBudget = async (userId, budgetId) => {
@@ -293,6 +318,8 @@ export const saveMonthlyBudget = async (userId, data) => {
       amount: data.amount,
     },
   });
+
+  await checkBudgetNotificationsForMonth(userId, data.month);
 
   return {
     ...monthlyBudget,
