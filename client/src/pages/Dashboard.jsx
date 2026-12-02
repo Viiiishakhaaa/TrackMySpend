@@ -23,6 +23,8 @@ import {
   CheckCheck,
   X,
   Brain,
+  TrendingUp,
+  TrendingDown,
 } from "lucide-react";
 
 import {
@@ -75,6 +77,16 @@ const CATEGORY_COLORS = [
   "#a7a18b",
 ];
 
+function getTimeGreeting(date = new Date()) {
+  const hour = date.getHours();
+
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  if (hour >= 17 && hour < 22) return "Good evening";
+
+  return "Welcome back";
+}
+
 function Dashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -90,13 +102,22 @@ function Dashboard() {
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationError, setNotificationError] = useState("");
 
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
   const userName = user?.name || "My Account";
   const firstName = userName.split(" ")[0];
   const initial = userName.charAt(0).toUpperCase();
 
-  const today = new Date().toLocaleDateString("en-IN", {
+  const greeting = getTimeGreeting(currentTime);
+
+  const today = currentTime.toLocaleDateString("en-IN", {
     weekday: "long",
     day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  const monthName = currentTime.toLocaleDateString("en-IN", {
     month: "long",
     year: "numeric",
   });
@@ -121,7 +142,6 @@ function Dashboard() {
       setDashboardData(response.data.data);
     } catch (err) {
       console.error("Dashboard fetch failed:", err);
-
       setError(
         err.response?.data?.message ||
           "Unable to load your financial data. Please try again."
@@ -155,11 +175,18 @@ function Dashboard() {
     fetchDashboard();
     fetchNotifications();
 
-    const intervalId = setInterval(() => {
+    const notificationInterval = setInterval(() => {
       fetchNotifications();
     }, 30000);
 
-    return () => clearInterval(intervalId);
+    const clockInterval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000);
+
+    return () => {
+      clearInterval(notificationInterval);
+      clearInterval(clockInterval);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -280,6 +307,11 @@ function Dashboard() {
     0
   );
 
+  const incomeUsage =
+    thisMonthIncome > 0 ? (thisMonthExpenses / thisMonthIncome) * 100 : 0;
+
+  const netIsPositive = monthlyCashFlow >= 0;
+
   return (
     <div className="lux-app">
       <aside className="lux-sidebar">
@@ -365,7 +397,9 @@ function Dashboard() {
                   if (nextOpen) fetchNotifications(true);
                 }}
                 title="Notifications"
-                aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+                aria-label={`Notifications${
+                  unreadCount ? `, ${unreadCount} unread` : ""
+                }`}
                 aria-expanded={notificationsOpen}
                 style={{ position: "relative" }}
               >
@@ -624,7 +658,9 @@ function Dashboard() {
           <div className="lux-welcome-row">
             <div>
               <p className="lux-eyebrow">{today}</p>
-              <h1>Good evening, {firstName}</h1>
+              <h1>
+                {greeting}, {firstName}
+              </h1>
               <p className="lux-subtitle">
                 Your financial picture, thoughtfully organized.
               </p>
@@ -662,23 +698,23 @@ function Dashboard() {
             </div>
           )}
 
-          <section className="lux-hero">
+          <section className="lux-hero lux-command-hero">
             <div className="lux-hero-main">
               <div className="lux-hero-label">
                 <span className="lux-gold-dot" />
-                AVAILABLE BALANCE
+                CURRENT BALANCE
               </div>
 
               <h2>{loading ? "Loading..." : formatMoney(balance)}</h2>
 
-              <p>Your current balance across recorded transactions</p>
+              <p>Recorded income minus recorded expenses</p>
 
               <button
                 type="button"
                 className="lux-hero-link"
                 onClick={() => navigate("/transactions")}
               >
-                View transaction history <ArrowUpRight size={16} />
+                Explore your money history <ArrowUpRight size={16} />
               </button>
             </div>
 
@@ -711,27 +747,25 @@ function Dashboard() {
 
           <div className="lux-section-heading">
             <div>
-              <p className="lux-eyebrow">MONTHLY OVERVIEW</p>
-              <h3>Your money this month</h3>
+              <p className="lux-eyebrow">YOUR FINANCIAL PULSE</p>
+              <h3>{monthName}</h3>
             </div>
             <div className="lux-period-chip">
               <CalendarDays size={15} />
-              Current month
+              Month to date
             </div>
           </div>
 
-          <section className="lux-monthly-grid">
+          <section className="lux-monthly-grid lux-pulse-grid">
             <article className="lux-monthly-card">
               <div className="lux-monthly-card-top">
                 <span className="lux-metric-icon lux-icon-income">
                   <ArrowDownLeft size={18} />
                 </span>
-                <span className="lux-metric-caption">INCOME</span>
+                <span className="lux-metric-caption">MONEY IN</span>
               </div>
-              <strong>
-                {loading ? "Loading..." : formatMoney(thisMonthIncome)}
-              </strong>
-              <span className="lux-metric-foot">Money received this month</span>
+              <strong>{loading ? "Loading..." : formatMoney(thisMonthIncome)}</strong>
+              <span className="lux-metric-foot">Income received this month</span>
             </article>
 
             <article className="lux-monthly-card">
@@ -739,25 +773,25 @@ function Dashboard() {
                 <span className="lux-metric-icon lux-icon-expense">
                   <ArrowUpRight size={18} />
                 </span>
-                <span className="lux-metric-caption">EXPENSES</span>
+                <span className="lux-metric-caption">MONEY OUT</span>
               </div>
-              <strong>
-                {loading ? "Loading..." : formatMoney(thisMonthExpenses)}
-              </strong>
-              <span className="lux-metric-foot">Money spent this month</span>
+              <strong>{loading ? "Loading..." : formatMoney(thisMonthExpenses)}</strong>
+              <span className="lux-metric-foot">Expenses recorded this month</span>
             </article>
 
             <article className="lux-monthly-card lux-monthly-card-featured">
               <div className="lux-monthly-card-top">
                 <span className="lux-metric-icon lux-icon-cashflow">
-                  <Wallet size={18} />
+                  {netIsPositive ? (
+                    <TrendingUp size={18} />
+                  ) : (
+                    <TrendingDown size={18} />
+                  )}
                 </span>
-                <span className="lux-metric-caption">NET CASH FLOW</span>
+                <span className="lux-metric-caption">NET MOVEMENT</span>
               </div>
               <strong
-                className={
-                  monthlyCashFlow >= 0 ? "lux-positive" : "lux-negative"
-                }
+                className={netIsPositive ? "lux-positive" : "lux-negative"}
               >
                 {loading ? "Loading..." : formatMoney(monthlyCashFlow)}
               </strong>
@@ -768,10 +802,11 @@ function Dashboard() {
           <section className="lux-panel lux-comparison-panel">
             <div className="lux-panel-heading">
               <div>
-                <p className="lux-eyebrow">MONTH-OVER-MONTH</p>
+                <p className="lux-eyebrow">MONTH-TO-MONTH</p>
                 <h3>Monthly comparison</h3>
                 <p className="lux-panel-subtitle">
-                  Compare any two months and explore category-wise spending.
+                  Compare income, expenses, and category-wise spending across
+                  months.
                 </p>
               </div>
 
@@ -784,35 +819,36 @@ function Dashboard() {
               </button>
             </div>
           </section>
-          <section className="lux-panel lux-athena-card">
-  <div className="lux-panel-heading">
-    <div>
-      <p className="lux-eyebrow">ATHENA INTELLIGENCE</p>
-      <h3>A clearer view of your spending</h3>
-      <p className="lux-panel-subtitle">
-        Explore your spending patterns, category breakdown, and monthly
-        observations based on your recorded transactions.
-      </p>
-    </div>
 
-    <button
-      type="button"
-      className="lux-primary-button"
-      onClick={() => navigate("/athena-analysis")}
-    >
-      View analysis <ChevronRight size={16} />
-    </button>
-  </div>
-</section>
+          <section className="lux-panel lux-athena-card">
+            <div className="lux-panel-heading">
+              <div>
+                <p className="lux-eyebrow">ATHENA ANALYSIS</p>
+                <h3>Explore your spending patterns</h3>
+                <p className="lux-panel-subtitle">
+                  Review category breakdowns and observations based on your
+                  recorded transactions.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="lux-primary-button"
+                onClick={() => navigate("/athena-analysis")}
+              >
+                View analysis <ChevronRight size={16} />
+              </button>
+            </div>
+          </section>
 
           <div className="lux-content-grid">
             <section className="lux-panel lux-chart-panel">
               <div className="lux-panel-heading">
                 <div>
                   <p className="lux-eyebrow">FINANCIAL TRENDS</p>
-                  <h3>Cash flow</h3>
+                  <h3>Cash-flow timeline</h3>
                   <p className="lux-panel-subtitle">
-                    Income and expenses over the last six months
+                    Income and expenses across the last six months
                   </p>
                 </div>
                 <div className="lux-chart-legend">
@@ -947,10 +983,10 @@ function Dashboard() {
             <section className="lux-panel lux-summary-panel">
               <div className="lux-panel-heading">
                 <div>
-                  <p className="lux-eyebrow">AT A GLANCE</p>
-                  <h3>Monthly summary</h3>
+                  <p className="lux-eyebrow">MONTHLY HEALTH</p>
+                  <h3>Income usage</h3>
                   <p className="lux-panel-subtitle">
-                    How your month is tracking
+                    How much of this month’s income has been spent
                   </p>
                 </div>
               </div>
@@ -958,29 +994,28 @@ function Dashboard() {
               <div className="lux-summary-total">
                 <span>Net cash flow</span>
                 <strong
-                  className={
-                    monthlyCashFlow >= 0 ? "lux-positive" : "lux-negative"
-                  }
+                  className={netIsPositive ? "lux-positive" : "lux-negative"}
                 >
                   {loading ? "Loading..." : formatMoney(monthlyCashFlow)}
                 </strong>
               </div>
 
               <p className="lux-summary-description">
-                {monthlyCashFlow >= 0
-                  ? "You have more income than expenses this month."
-                  : "Your expenses are higher than your income this month."}
+                {loading
+                  ? "Calculating your monthly position…"
+                  : thisMonthIncome <= 0 && thisMonthExpenses <= 0
+                  ? "No income or expenses have been recorded this month."
+                  : netIsPositive
+                  ? "You have more recorded income than expenses this month."
+                  : "Your recorded expenses are higher than your income this month."}
               </p>
 
               <div className="lux-usage-row">
-                <span>Income used</span>
+                <span>Income spent</span>
                 <strong>
                   {loading || thisMonthIncome <= 0
                     ? "—"
-                    : `${Math.min(
-                        (thisMonthExpenses / thisMonthIncome) * 100,
-                        999
-                      ).toFixed(1)}%`}
+                    : `${incomeUsage.toFixed(1)}%`}
                 </strong>
               </div>
 
@@ -991,10 +1026,7 @@ function Dashboard() {
                     width:
                       loading || thisMonthIncome <= 0
                         ? "0%"
-                        : `${Math.min(
-                            (thisMonthExpenses / thisMonthIncome) * 100,
-                            100
-                          )}%`,
+                        : `${Math.min(incomeUsage, 100)}%`,
                   }}
                 />
               </div>
@@ -1012,14 +1044,14 @@ function Dashboard() {
           <section className="lux-panel lux-chart-panel">
             <div className="lux-panel-heading">
               <div>
-                <p className="lux-eyebrow">SPENDING BREAKDOWN</p>
-                <h3>Expenses by category</h3>
+                <p className="lux-eyebrow">SPENDING MIX</p>
+                <h3>Where your money went</h3>
                 <p className="lux-panel-subtitle">
-                  How this month’s expenses are distributed
+                  Category-wise distribution of this month’s expenses
                 </p>
               </div>
               <div className="lux-period-chip">
-                {formatMoney(totalCategoryExpenses)}
+                {loading ? "—" : formatMoney(totalCategoryExpenses)}
               </div>
             </div>
 
@@ -1162,7 +1194,7 @@ function Dashboard() {
                 <p className="lux-eyebrow">LATEST ACTIVITY</p>
                 <h3>Recent transactions</h3>
                 <p className="lux-panel-subtitle">
-                  Your latest financial movements
+                  The latest movements in your financial timeline
                 </p>
               </div>
 
