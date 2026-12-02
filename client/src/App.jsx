@@ -16,6 +16,7 @@ import Budgets from "./pages/Budgets";
 import SavingsGoals from "./pages/SavingsGoals";
 import RecurringTransactions from "./pages/RecurringTransactions";
 import MonthlyComparison from "./pages/MonthlyComparison";
+import AthenaAnalysis from "./pages/AthenaAnalysis";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -38,9 +39,7 @@ function RecurringTransactionCatchUp() {
   const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (loading || !user) {
-      return;
-    }
+    if (loading || !user) return;
 
     api.post("/recurring-transactions/process-due").catch((error) => {
       console.error("Could not process due recurring transactions:", error);
@@ -63,6 +62,15 @@ function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/athena-analysis"
+          element={
+            <ProtectedRoute>
+              <AthenaAnalysis />
             </ProtectedRoute>
           }
         />
@@ -123,7 +131,6 @@ function App() {
 
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

@@ -22,6 +22,7 @@ import {
   Bell,
   CheckCheck,
   X,
+  Brain,
 } from "lucide-react";
 
 import {
@@ -55,6 +56,11 @@ const menu = [
     label: "Monthly Comparison",
     icon: CalendarDays,
     path: "/monthly-comparison",
+  },
+  {
+    label: "Athena Analysis",
+    icon: Brain,
+    path: "/athena-analysis",
   },
 ];
 
@@ -778,6 +784,26 @@ function Dashboard() {
               </button>
             </div>
           </section>
+          <section className="lux-panel lux-athena-card">
+  <div className="lux-panel-heading">
+    <div>
+      <p className="lux-eyebrow">ATHENA INTELLIGENCE</p>
+      <h3>A clearer view of your spending</h3>
+      <p className="lux-panel-subtitle">
+        Explore your spending patterns, category breakdown, and monthly
+        observations based on your recorded transactions.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      className="lux-primary-button"
+      onClick={() => navigate("/athena-analysis")}
+    >
+      View analysis <ChevronRight size={16} />
+    </button>
+  </div>
+</section>
 
           <div className="lux-content-grid">
             <section className="lux-panel lux-chart-panel">
