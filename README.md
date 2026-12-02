@@ -156,11 +156,6 @@ Through a combination of full-stack development, database management, financial 
 
 ---
 
-👩‍💻 Author
-
-Vishakha
-
-GitHub: "@Viiiishakhaaa" (https://github.com/Viiiishakhaaa)
 
 ---
 
