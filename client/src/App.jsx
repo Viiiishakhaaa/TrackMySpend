@@ -1,4 +1,4 @@
-
+import { useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -7,12 +7,14 @@ import {
 } from "react-router-dom";
 
 import { useAuth } from "./context/AuthContext";
+import api from "./services/api";
 
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import Categories from "./pages/Categories";
 import Budgets from "./pages/Budgets";
 import SavingsGoals from "./pages/SavingsGoals";
+import RecurringTransactions from "./pages/RecurringTransactions";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -21,11 +23,7 @@ function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="auth-loading">
-        Loading TrackMySpend...
-      </div>
-    );
+    return <div className="auth-loading">Loading TrackMySpend...</div>;
   }
 
   if (!user) {
@@ -35,14 +33,29 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+function RecurringTransactionCatchUp() {
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (loading || !user) {
+      return;
+    }
+
+    api.post("/recurring-transactions/process-due").catch((error) => {
+      console.error("Could not process due recurring transactions:", error);
+    });
+  }, [user, loading]);
+
+  return null;
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <RecurringTransactionCatchUp />
+
       <Routes>
-        <Route
-          path="/"
-          element={<Navigate to="/dashboard" replace />}
-        />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
         <Route
           path="/dashboard"
@@ -89,13 +102,19 @@ function App() {
           }
         />
 
+        <Route
+          path="/recurring-transactions"
+          element={
+            <ProtectedRoute>
+              <RecurringTransactions />
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
-        />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

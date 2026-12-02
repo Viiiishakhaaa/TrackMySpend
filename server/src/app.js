@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -13,6 +12,7 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import budgetRoutes from "./routes/budgetRoutes.js";
 import savingsGoalRoutes from "./routes/savingsGoalRoutes.js";
+import recurringTransactionRoutes from "./routes/recurringTransactionRoutes.js";
 
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
@@ -72,6 +72,7 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/budgets", budgetRoutes);
 app.use("/api/savings-goals", savingsGoalRoutes);
+app.use("/api/recurring-transactions", recurringTransactionRoutes);
 
 // Handle unknown routes
 app.use(notFoundMiddleware);

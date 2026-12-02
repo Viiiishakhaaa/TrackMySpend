@@ -1,4 +1,3 @@
-
 import prisma from "../config/prisma.js";
 
 export const getDashboardSummary = async (userId) => {
@@ -29,6 +28,7 @@ export const getDashboardSummary = async (userId) => {
     monthlyIncome,
     monthlyExpenses,
     chartTransactions,
+    categoryTransactions,
     recentTransactions,
     savingsMovements,
     savedGoals,
@@ -92,6 +92,25 @@ export const getDashboardSummary = async (userId) => {
     }),
 
     prisma.transaction.findMany({
+      where: {
+        userId,
+        type: "EXPENSE",
+        transactionDate: {
+          gte: currentMonthStart,
+          lt: nextMonthStart,
+        },
+      },
+      select: {
+        amount: true,
+        category: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    }),
+
+    prisma.transaction.findMany({
       where: { userId },
       include: { category: true },
       orderBy: { transactionDate: "desc" },
@@ -146,8 +165,7 @@ export const getDashboardSummary = async (userId) => {
     contributionTotal +
     returnedTotal;
 
-  // This is monthly income minus monthly expenses.
-  // It is not the same as money currently held in savings goals.
+  // Monthly income minus monthly expenses.
   const savings = thisMonthIncome - thisMonthExpenses;
 
   const totalGoalSavings = Number(
@@ -196,6 +214,26 @@ export const getDashboardSummary = async (userId) => {
     expenses: month.expenses,
   }));
 
+  // Group this month's expenses by category for the dashboard chart.
+  const categoryTotals = new Map();
+
+  for (const transaction of categoryTransactions) {
+    const categoryName = transaction.category?.name || "Uncategorized";
+    const amount = Number(transaction.amount || 0);
+
+    categoryTotals.set(
+      categoryName,
+      (categoryTotals.get(categoryName) || 0) + amount
+    );
+  }
+
+  const categoryExpenses = Array.from(categoryTotals.entries())
+    .map(([name, amount]) => ({
+      name,
+      amount,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
   return {
     currency: user.currency,
 
@@ -210,6 +248,7 @@ export const getDashboardSummary = async (userId) => {
     },
 
     cashFlow,
+    categoryExpenses,
     recentTransactions,
   };
 };

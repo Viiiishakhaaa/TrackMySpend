@@ -1,6 +1,48 @@
 import prisma from "../config/prisma.js";
 import ApiError from "../utils/ApiError.js";
 
+const parseDateFilter = (value, fieldName) => {
+  if (!value) return null;
+
+  // Date-only filters use UTC calendar boundaries so the whole selected
+  // date is included, regardless of the server's local timezone.
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) {
+      throw new ApiError(400, `Invalid ${fieldName}`);
+    }
+
+    return date;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new ApiError(400, `Invalid ${fieldName}`);
+  }
+
+  return date;
+};
+
+const parseEndDateExclusive = (value) => {
+  const date = parseDateFilter(value, "end date");
+  if (!date) return null;
+
+  // For YYYY-MM-DD, include the entire date by stopping at the next
+  // midnight (exclusive). For timestamps, preserve the exact instant.
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+
+  return date;
+};
+
 const validateCategory = async (categoryId, userId, type) => {
   if (!categoryId) return;
 
@@ -43,9 +85,7 @@ export const getTransactions = async (userId, filters = {}) => {
   const page = Math.max(1, Number(filters.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(filters.limit) || 10));
 
-  const where = {
-    userId,
-  };
+  const where = { userId };
 
   if (filters.type) {
     where.type = filters.type;
@@ -55,11 +95,22 @@ export const getTransactions = async (userId, filters = {}) => {
     where.transactionDate = {};
 
     if (filters.startDate) {
-      where.transactionDate.gte = new Date(filters.startDate);
+      where.transactionDate.gte = parseDateFilter(
+        filters.startDate,
+        "start date"
+      );
     }
 
     if (filters.endDate) {
-      where.transactionDate.lte = new Date(filters.endDate);
+      where.transactionDate.lt = parseEndDateExclusive(filters.endDate);
+    }
+
+    if (
+      where.transactionDate.gte &&
+      where.transactionDate.lt &&
+      where.transactionDate.gte >= where.transactionDate.lt
+    ) {
+      throw new ApiError(400, "Start date must be on or before end date");
     }
   }
 
@@ -107,18 +158,12 @@ export const getTransactionById = async (userId, transactionId) => {
   return transaction;
 };
 
-export const updateTransaction = async (
-  userId,
-  transactionId,
-  data
-) => {
+export const updateTransaction = async (userId, transactionId, data) => {
   const existing = await getTransactionById(userId, transactionId);
 
   const updatedType = data.type || existing.type;
   const updatedCategoryId =
-    data.categoryId === undefined
-      ? existing.categoryId
-      : data.categoryId;
+    data.categoryId === undefined ? existing.categoryId : data.categoryId;
 
   await validateCategory(updatedCategoryId, userId, updatedType);
 

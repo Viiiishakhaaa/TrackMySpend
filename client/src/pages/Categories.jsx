@@ -46,21 +46,21 @@ const iconMap = {
 };
 
 const colors = [
-  "#8065df",
-  "#22b58a",
-  "#f59e0b",
-  "#3b82f6",
-  "#ec4899",
-  "#ef4444",
-  "#14b8a6",
-  "#8b5cf6",
+  "#C5A46D",
+  "#AFC49A",
+  "#D6A36B",
+  "#8FA9C7",
+  "#C58FA5",
+  "#D58F7C",
+  "#8FB8AE",
+  "#A99BCB",
 ];
 
 const initialForm = {
   name: "",
   type: "EXPENSE",
   icon: "Wallet",
-  color: "#8065df",
+  color: "#C5A46D",
 };
 
 function Categories() {
@@ -88,8 +88,7 @@ function Categories() {
       setCategories(response.data.data.categories || []);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to load categories."
+        err.response?.data?.message || "Unable to load categories."
       );
     } finally {
       setLoading(false);
@@ -114,7 +113,7 @@ function Categories() {
       name: category.name,
       type: category.type,
       icon: category.icon || "Wallet",
-      color: category.color || "#8065df",
+      color: category.color || "#C5A46D",
     });
 
     setError("");
@@ -165,8 +164,7 @@ function Categories() {
       await fetchCategories();
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to save category."
+        err.response?.data?.message || "Unable to save category."
       );
     } finally {
       setSaving(false);
@@ -193,8 +191,7 @@ function Categories() {
       setSuccess("Category deleted successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to delete category."
+        err.response?.data?.message || "Unable to delete category."
       );
     }
   };
@@ -213,31 +210,10 @@ function Categories() {
   ).length;
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#f7f7fb",
-        padding: "30px",
-        color: "#26243a",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: "1150px",
-          margin: "0 auto",
-        }}
-      >
+    <div style={page}>
+      <div style={container}>
         {/* HEADER */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "16px",
-            marginBottom: "30px",
-          }}
-        >
+        <div style={header}>
           <div>
             <button
               onClick={() => navigate("/dashboard")}
@@ -247,19 +223,14 @@ function Categories() {
               Dashboard
             </button>
 
-            <h1 style={{ margin: "20px 0 6px", fontSize: "30px" }}>
-              Categories
-            </h1>
+            <h1 style={pageTitle}>Categories</h1>
 
-            <p style={{ color: "#9292a3", margin: 0 }}>
+            <p style={subtitle}>
               Organise and manage your income and expenses.
             </p>
           </div>
 
-          <button
-            onClick={openCreateModal}
-            style={primaryButton}
-          >
+          <button onClick={openCreateModal} style={primaryButton}>
             <Plus size={18} />
             Add Category
           </button>
@@ -271,38 +242,31 @@ function Categories() {
             title="Total Categories"
             value={categories.length}
             icon={<Wallet size={21} />}
-            color="#8065df"
+            color="#C5A46D"
           />
 
           <SummaryCard
             title="Income Categories"
             value={incomeCount}
             icon={<ArrowIncome />}
-            color="#22b58a"
+            color="#AFC49A"
           />
 
           <SummaryCard
             title="Expense Categories"
             value={expenseCount}
             icon={<ShoppingBag size={21} />}
-            color="#f59e0b"
+            color="#D6A36B"
           />
         </div>
 
         {/* NOTIFICATIONS */}
-        {success && (
-          <div style={successBox}>
-            {success}
-          </div>
-        )}
+        {success && <div style={successBox}>{success}</div>}
 
         {error && !modalOpen && (
           <div style={errorBox}>
-            {error}
-            <button
-              onClick={fetchCategories}
-              style={{ border: 0, background: "transparent", cursor: "pointer" }}
-            >
+            <span>{error}</span>
+            <button onClick={fetchCategories} style={retryButton}>
               Retry
             </button>
           </div>
@@ -310,21 +274,10 @@ function Categories() {
 
         {/* CATEGORY LIST */}
         <section style={panel}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "15px",
-              marginBottom: "25px",
-            }}
-          >
+          <div style={sectionHeader}>
             <div>
-              <h2 style={{ fontSize: "19px", margin: 0 }}>
-                Your Categories
-              </h2>
-              <p style={{ color: "#9292a3", margin: "6px 0 0" }}>
+              <h2 style={sectionTitle}>Your Categories</h2>
+              <p style={sectionSubtitle}>
                 Manage your personal financial categories.
               </p>
             </div>
@@ -336,10 +289,7 @@ function Categories() {
                   onClick={() => setFilter(item)}
                   style={{
                     ...filterButton,
-                    background:
-                      filter === item ? "#8065df" : "transparent",
-                    color:
-                      filter === item ? "#fff" : "#77758a",
+                    ...(filter === item ? activeFilterButton : {}),
                   }}
                 >
                   {item === "ALL"
@@ -359,13 +309,12 @@ function Categories() {
             </div>
           ) : filteredCategories.length === 0 ? (
             <div style={emptyState}>
-              <Wallet size={34} color="#9292a3" />
-              <h3>No categories found</h3>
-              <p>Create your first category to get started.</p>
-              <button
-                onClick={openCreateModal}
-                style={primaryButton}
-              >
+              <Wallet size={34} color="#96958B" />
+              <h3 style={emptyTitle}>No categories found</h3>
+              <p style={emptyText}>
+                Create your first category to get started.
+              </p>
+              <button onClick={openCreateModal} style={primaryButton}>
                 <Plus size={17} />
                 Create Category
               </button>
@@ -373,11 +322,8 @@ function Categories() {
           ) : (
             <div style={categoryGrid}>
               {filteredCategories.map((category) => {
-                const CategoryIcon =
-                  iconMap[category.icon] || Wallet;
-
-                const categoryColor =
-                  category.color || "#8065df";
+                const CategoryIcon = iconMap[category.icon] || Wallet;
+                const categoryColor = category.color || "#C5A46D";
 
                 return (
                   <div key={category.id} style={categoryCard}>
@@ -392,31 +338,16 @@ function Categories() {
                     </div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <strong
-                        style={{
-                          display: "block",
-                          fontSize: "15px",
-                          overflowWrap: "anywhere",
-                        }}
-                      >
+                      <strong style={categoryName}>
                         {category.name}
                       </strong>
 
-                      <span
-                        style={{
-                          fontSize: "12px",
-                          color: "#9292a3",
-                          display: "block",
-                          marginTop: "5px",
-                        }}
-                      >
-                        {category.type === "INCOME"
-                          ? "Income"
-                          : "Expense"}
+                      <span style={categoryType}>
+                        {category.type === "INCOME" ? "Income" : "Expense"}
                       </span>
                     </div>
 
-                    <div style={{ display: "flex", gap: "5px" }}>
+                    <div style={actionGroup}>
                       <button
                         title="Edit category"
                         onClick={() => openEditModal(category)}
@@ -430,7 +361,7 @@ function Categories() {
                         onClick={() => handleDelete(category)}
                         style={{
                           ...actionButton,
-                          color: "#e05252",
+                          color: "#D58F7C",
                         }}
                       >
                         <Trash2 size={16} />
@@ -448,19 +379,13 @@ function Categories() {
       {modalOpen && (
         <div style={overlay}>
           <form onSubmit={handleSubmit} style={modal}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
+            <div style={modalHeader}>
               <div>
-                <h2 style={{ margin: 0 }}>
+                <h2 style={modalTitle}>
                   {editingId ? "Edit Category" : "Create Category"}
                 </h2>
 
-                <p style={{ color: "#9292a3", fontSize: "13px" }}>
+                <p style={modalSubtitle}>
                   Add details for your category.
                 </p>
               </div>
@@ -468,15 +393,13 @@ function Categories() {
               <button
                 type="button"
                 onClick={closeModal}
-                style={actionButton}
+                style={closeButton}
               >
                 <X size={20} />
               </button>
             </div>
 
-            {error && (
-              <div style={errorBox}>{error}</div>
-            )}
+            {error && <div style={errorBox}>{error}</div>}
 
             <label style={labelStyle}>Category Name</label>
 
@@ -500,7 +423,10 @@ function Categories() {
               onChange={(e) =>
                 setForm({ ...form, type: e.target.value })
               }
-              style={inputStyle}
+              style={{
+                ...inputStyle,
+                ...(editingId ? disabledInputStyle : {}),
+              }}
             >
               <option value="EXPENSE">Expense</option>
               <option value="INCOME">Income</option>
@@ -511,24 +437,16 @@ function Categories() {
             <div style={iconGrid}>
               {iconOptions.map((name) => {
                 const Icon = iconMap[name];
+                const selected = form.icon === name;
 
                 return (
                   <button
                     key={name}
                     type="button"
-                    onClick={() =>
-                      setForm({ ...form, icon: name })
-                    }
+                    onClick={() => setForm({ ...form, icon: name })}
                     style={{
                       ...iconChoice,
-                      border:
-                        form.icon === name
-                          ? "2px solid #8065df"
-                          : "1px solid #e8e7ef",
-                      color:
-                        form.icon === name
-                          ? "#8065df"
-                          : "#77758a",
+                      ...(selected ? selectedIconChoice : {}),
                     }}
                   >
                     <Icon size={21} />
@@ -544,30 +462,18 @@ function Categories() {
                 <button
                   key={color}
                   type="button"
+                  aria-label={`Choose ${color}`}
                   onClick={() => setForm({ ...form, color })}
                   style={{
-                    width: "30px",
-                    height: "30px",
-                    borderRadius: "50%",
+                    ...colorChoice,
                     background: color,
-                    border:
-                      form.color === color
-                        ? "3px solid #26243a"
-                        : "2px solid transparent",
-                    cursor: "pointer",
+                    ...(form.color === color ? selectedColorChoice : {}),
                   }}
                 />
               ))}
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "10px",
-                marginTop: "30px",
-              }}
-            >
+            <div style={modalActions}>
               <button
                 type="button"
                 onClick={closeModal}
@@ -579,7 +485,10 @@ function Categories() {
               <button
                 type="submit"
                 disabled={saving}
-                style={primaryButton}
+                style={{
+                  ...primaryButton,
+                  ...(saving ? disabledButton : {}),
+                }}
               >
                 {saving
                   ? "Saving..."
@@ -609,12 +518,8 @@ function SummaryCard({ title, value, icon, color }) {
       </div>
 
       <div>
-        <p style={{ color: "#9292a3", margin: "0 0 5px", fontSize: "13px" }}>
-          {title}
-        </p>
-        <h2 style={{ margin: 0, fontSize: "25px" }}>
-          {value}
-        </h2>
+        <p style={summaryLabel}>{title}</p>
+        <h2 style={summaryValue}>{value}</h2>
       </div>
     </div>
   );
@@ -628,70 +533,154 @@ function ArrowDownRightIcon() {
   return <ArrowDownRight size={21} />;
 }
 
+const page = {
+  minHeight: "100vh",
+  background: "#111210",
+  padding: "30px",
+  color: "#F3EFE6",
+  boxSizing: "border-box",
+};
+
+const container = {
+  maxWidth: "1150px",
+  margin: "0 auto",
+};
+
+const header = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  flexWrap: "wrap",
+  gap: "20px",
+  marginBottom: "30px",
+};
+
+const pageTitle = {
+  margin: "20px 0 6px",
+  fontSize: "30px",
+  fontWeight: 700,
+  letterSpacing: "-0.8px",
+  color: "#F3EFE6",
+};
+
+const subtitle = {
+  color: "#96958B",
+  margin: 0,
+  fontSize: "14px",
+};
+
 const primaryButton = {
-  background: "#8065df",
-  color: "#fff",
-  border: "none",
+  background: "#C5A46D",
+  color: "#171713",
+  border: "1px solid #C5A46D",
   padding: "12px 17px",
-  borderRadius: "9px",
+  borderRadius: "8px",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   gap: "8px",
   cursor: "pointer",
-  fontWeight: 600,
+  fontWeight: 700,
+  fontSize: "13px",
 };
 
 const secondaryButton = {
-  background: "#fff",
-  color: "#55536a",
-  border: "1px solid #e8e7ef",
+  background: "#191A17",
+  color: "#D8D2C5",
+  border: "1px solid #30312B",
   padding: "10px 14px",
   borderRadius: "8px",
   display: "inline-flex",
   alignItems: "center",
   gap: "8px",
   cursor: "pointer",
+  fontSize: "13px",
+  fontWeight: 600,
 };
 
 const summaryGrid = {
   display: "grid",
   gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-  gap: "18px",
+  gap: "16px",
   marginBottom: "25px",
 };
 
 const summaryCard = {
-  background: "#fff",
-  border: "1px solid #eeedf3",
-  borderRadius: "13px",
+  background: "#191A17",
+  border: "1px solid #30312B",
+  borderRadius: "12px",
   padding: "22px",
   display: "flex",
   alignItems: "center",
   gap: "17px",
 };
 
+const summaryLabel = {
+  color: "#96958B",
+  margin: "0 0 5px",
+  fontSize: "13px",
+};
+
+const summaryValue = {
+  margin: 0,
+  fontSize: "25px",
+  fontWeight: 700,
+  color: "#F3EFE6",
+};
+
 const panel = {
-  background: "#fff",
-  border: "1px solid #eeedf3",
-  borderRadius: "14px",
+  background: "#191A17",
+  border: "1px solid #30312B",
+  borderRadius: "13px",
   padding: "25px",
+};
+
+const sectionHeader = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  flexWrap: "wrap",
+  gap: "15px",
+  marginBottom: "25px",
+};
+
+const sectionTitle = {
+  fontSize: "19px",
+  margin: 0,
+  color: "#F3EFE6",
+  fontWeight: 700,
+};
+
+const sectionSubtitle = {
+  color: "#96958B",
+  margin: "6px 0 0",
+  fontSize: "13px",
 };
 
 const filterContainer = {
   display: "flex",
-  background: "#f4f3f8",
+  background: "#111210",
+  border: "1px solid #30312B",
   padding: "4px",
-  borderRadius: "9px",
+  borderRadius: "8px",
   gap: "3px",
 };
 
 const filterButton = {
-  border: "none",
+  border: "1px solid transparent",
+  background: "transparent",
+  color: "#96958B",
   padding: "9px 13px",
-  borderRadius: "7px",
+  borderRadius: "6px",
   cursor: "pointer",
   fontWeight: 600,
+  fontSize: "12px",
+};
+
+const activeFilterButton = {
+  background: "#C5A46D",
+  color: "#171713",
+  borderColor: "#C5A46D",
 };
 
 const categoryGrid = {
@@ -701,8 +690,9 @@ const categoryGrid = {
 };
 
 const categoryCard = {
-  border: "1px solid #eeedf3",
-  borderRadius: "11px",
+  background: "#151613",
+  border: "1px solid #30312B",
+  borderRadius: "10px",
   padding: "16px",
   display: "flex",
   alignItems: "center",
@@ -713,32 +703,65 @@ const categoryCard = {
 const categoryIconStyle = {
   width: "45px",
   height: "45px",
-  borderRadius: "11px",
+  borderRadius: "10px",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
   flexShrink: 0,
 };
 
+const categoryName = {
+  display: "block",
+  fontSize: "14px",
+  fontWeight: 600,
+  color: "#F3EFE6",
+  overflowWrap: "anywhere",
+};
+
+const categoryType = {
+  fontSize: "12px",
+  color: "#96958B",
+  display: "block",
+  marginTop: "5px",
+};
+
+const actionGroup = {
+  display: "flex",
+  gap: "4px",
+};
+
 const actionButton = {
-  border: "none",
+  border: "1px solid transparent",
   background: "transparent",
-  color: "#77758a",
+  color: "#96958B",
   padding: "8px",
+  borderRadius: "6px",
   cursor: "pointer",
 };
 
 const emptyState = {
   textAlign: "center",
   padding: "45px 15px",
-  color: "#9292a3",
+  color: "#96958B",
+};
+
+const emptyTitle = {
+  color: "#F3EFE6",
+  fontSize: "16px",
+  margin: "14px 0 6px",
+};
+
+const emptyText = {
+  color: "#96958B",
+  fontSize: "13px",
+  margin: "0 0 20px",
 };
 
 const overlay = {
   position: "fixed",
   inset: 0,
   zIndex: 1000,
-  background: "rgba(20, 18, 35, 0.55)",
+  background: "rgba(0, 0, 0, 0.72)",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -750,14 +773,45 @@ const modal = {
   maxWidth: "460px",
   maxHeight: "90vh",
   overflowY: "auto",
-  background: "#fff",
-  borderRadius: "15px",
+  background: "#191A17",
+  border: "1px solid #3A3A32",
+  borderRadius: "13px",
   padding: "25px",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
+  boxShadow: "0 20px 60px rgba(0,0,0,0.35)",
+  boxSizing: "border-box",
+};
+
+const modalHeader = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: "15px",
+};
+
+const modalTitle = {
+  margin: 0,
+  color: "#F3EFE6",
+  fontSize: "20px",
+};
+
+const modalSubtitle = {
+  color: "#96958B",
+  fontSize: "13px",
+  margin: "7px 0 0",
+};
+
+const closeButton = {
+  border: "1px solid #30312B",
+  background: "#151613",
+  color: "#B8B4A9",
+  padding: "8px",
+  borderRadius: "7px",
+  cursor: "pointer",
 };
 
 const labelStyle = {
   display: "block",
+  color: "#D8D2C5",
   fontWeight: 600,
   fontSize: "13px",
   marginTop: "20px",
@@ -767,12 +821,18 @@ const labelStyle = {
 const inputStyle = {
   width: "100%",
   padding: "12px",
-  border: "1px solid #e5e4ed",
+  border: "1px solid #383931",
   borderRadius: "8px",
   outline: "none",
   boxSizing: "border-box",
-  background: "#fff",
-  color: "#26243a",
+  background: "#111210",
+  color: "#F3EFE6",
+  fontSize: "13px",
+};
+
+const disabledInputStyle = {
+  color: "#77766D",
+  cursor: "not-allowed",
 };
 
 const iconGrid = {
@@ -785,11 +845,19 @@ const iconChoice = {
   width: "43px",
   height: "43px",
   borderRadius: "8px",
-  background: "#fff",
+  border: "1px solid #383931",
+  background: "#111210",
+  color: "#96958B",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
   cursor: "pointer",
+};
+
+const selectedIconChoice = {
+  border: "1px solid #C5A46D",
+  background: "#C5A46D18",
+  color: "#D8BC8B",
 };
 
 const colorGrid = {
@@ -798,20 +866,59 @@ const colorGrid = {
   flexWrap: "wrap",
 };
 
+const colorChoice = {
+  width: "30px",
+  height: "30px",
+  borderRadius: "50%",
+  border: "2px solid transparent",
+  cursor: "pointer",
+};
+
+const selectedColorChoice = {
+  border: "3px solid #F3EFE6",
+  boxShadow: "0 0 0 2px #C5A46D",
+};
+
+const modalActions = {
+  display: "flex",
+  justifyContent: "flex-end",
+  flexWrap: "wrap",
+  gap: "10px",
+  marginTop: "30px",
+};
+
+const disabledButton = {
+  opacity: 0.6,
+  cursor: "not-allowed",
+};
+
 const successBox = {
-  background: "#e9f8f0",
-  color: "#16804a",
+  background: "#1D2A20",
+  border: "1px solid #344936",
+  color: "#AFC49A",
   padding: "13px",
   borderRadius: "8px",
   marginBottom: "18px",
+  fontSize: "13px",
 };
 
 const errorBox = {
-  background: "#fff0f0",
-  color: "#c0392b",
+  background: "#2B1D1A",
+  border: "1px solid #55332D",
+  color: "#D58F7C",
   padding: "13px",
   borderRadius: "8px",
   marginBottom: "18px",
+  fontSize: "13px",
+};
+
+const retryButton = {
+  border: 0,
+  background: "transparent",
+  color: "#D8BC8B",
+  cursor: "pointer",
+  fontWeight: 600,
+  marginLeft: "12px",
 };
 
 export default Categories;

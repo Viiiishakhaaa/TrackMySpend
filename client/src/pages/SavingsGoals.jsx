@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -123,6 +122,18 @@ function SavingsGoals() {
     setModalOpen(true);
   };
 
+  const openWithdrawalModal = (goal) => {
+    setModalType("withdraw");
+    setEditingId(goal.id);
+    setForm({
+      ...initialForm,
+      contributionAmount: "",
+    });
+    setError("");
+    setSuccess("");
+    setModalOpen(true);
+  };
+
   const closeModal = () => {
     setModalOpen(false);
     setEditingId(null);
@@ -168,16 +179,39 @@ function SavingsGoals() {
         const amount = Number(form.contributionAmount);
 
         if (!Number.isFinite(amount) || amount <= 0) {
-          setError("Please enter a valid contribution amount.");
+          setError("Please enter a valid amount.");
           return;
         }
 
-        await api.post(
-          `/savings-goals/${editingId}/contributions`,
-          { amount }
-        );
+        const goal = goals.find((item) => item.id === editingId);
 
-        setSuccess("Money added to your savings goal successfully.");
+        if (!goal) {
+          setError("Savings goal not found. Please refresh and try again.");
+          return;
+        }
+
+        if (modalType === "withdraw") {
+          if (amount > Number(goal.currentAmount || 0)) {
+            setError(
+              "You cannot withdraw more than the amount saved in this goal."
+            );
+            return;
+          }
+
+          await api.post(`/savings-goals/${editingId}/withdrawals`, {
+            amount,
+          });
+
+          setSuccess(
+            "Money withdrawn successfully and returned to your available balance."
+          );
+        } else {
+          await api.post(`/savings-goals/${editingId}/contributions`, {
+            amount,
+          });
+
+          setSuccess("Money added to your savings goal successfully.");
+        }
       }
 
       closeModal();
@@ -258,85 +292,80 @@ function SavingsGoals() {
   };
 
   const getStatusColor = (status) => {
-    if (status === "COMPLETED") return "#22a06b";
-    if (status === "PAUSED") return "#f59e0b";
-    return "#8065df";
+    if (status === "COMPLETED") return "#AFC49A";
+    if (status === "PAUSED") return "#D6A36B";
+    return "#C5A46D";
   };
 
   const styles = {
     page: {
       minHeight: "100vh",
-      background: "#f7f7fb",
+      background: "#111210",
       padding: "30px",
-      color: "#26243a",
+      color: "#F3EFE6",
+      boxSizing: "border-box",
     },
     container: {
       maxWidth: "1150px",
       margin: "0 auto",
     },
     primaryButton: {
-      background: "#8065df",
-      color: "#fff",
-      border: "none",
+      background: "#C5A46D",
+      color: "#171713",
+      border: "1px solid #C5A46D",
       padding: "12px 17px",
-      borderRadius: "9px",
+      borderRadius: "8px",
       display: "inline-flex",
       alignItems: "center",
       justifyContent: "center",
       gap: "8px",
       cursor: "pointer",
-      fontWeight: 600,
+      fontWeight: 700,
+      fontSize: "13px",
     },
     secondaryButton: {
-      background: "#fff",
-      color: "#55536a",
-      border: "1px solid #e8e7ef",
+      background: "#191A17",
+      color: "#D8D2C5",
+      border: "1px solid #30312B",
       padding: "10px 14px",
       borderRadius: "8px",
       display: "inline-flex",
       alignItems: "center",
       gap: "8px",
       cursor: "pointer",
+      fontSize: "13px",
+      fontWeight: 600,
     },
     panel: {
-      background: "#fff",
-      border: "1px solid #eeedf3",
-      borderRadius: "14px",
+      background: "#191A17",
+      border: "1px solid #30312B",
+      borderRadius: "13px",
       padding: "24px",
     },
     input: {
       width: "100%",
       boxSizing: "border-box",
       padding: "12px",
-      border: "1px solid #e5e4ed",
+      border: "1px solid #383931",
       borderRadius: "8px",
-      outlineColor: "#8065df",
-      background: "#fff",
-      color: "#26243a",
+      outlineColor: "#C5A46D",
+      background: "#111210",
+      color: "#F3EFE6",
+      fontSize: "13px",
     },
     label: {
       display: "block",
       fontWeight: 600,
       fontSize: "13px",
       marginBottom: "8px",
-      color: "#666579",
+      color: "#D8D2C5",
     },
   };
 
   return (
     <div style={styles.page}>
       <div style={styles.container}>
-        {/* HEADER */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "16px",
-            marginBottom: "28px",
-          }}
-        >
+        <div style={header}>
           <div>
             <button
               onClick={() => navigate("/dashboard")}
@@ -346,101 +375,59 @@ function SavingsGoals() {
               Dashboard
             </button>
 
-            <h1 style={{ margin: "20px 0 6px", fontSize: "30px" }}>
-              Savings Goals
-            </h1>
+            <h1 style={pageTitle}>Savings Goals</h1>
 
-            <p style={{ color: "#9292a3", margin: 0 }}>
+            <p style={subtitle}>
               Set savings targets and track your progress.
             </p>
           </div>
 
-          <button
-            onClick={openCreateModal}
-            style={styles.primaryButton}
-          >
+          <button onClick={openCreateModal} style={styles.primaryButton}>
             <Plus size={18} />
             Create Goal
           </button>
         </div>
 
-        {/* NOTIFICATIONS */}
         {error && (
-          <div
-            style={{
-              padding: "13px",
-              background: "#fff0f0",
-              color: "#c0392b",
-              borderRadius: "8px",
-              marginBottom: "16px",
-            }}
-          >
+          <div style={errorBox}>
             {error}
           </div>
         )}
 
         {success && (
-          <div
-            style={{
-              padding: "13px",
-              background: "#e9f8f0",
-              color: "#16804a",
-              borderRadius: "8px",
-              marginBottom: "16px",
-            }}
-          >
+          <div style={successBox}>
             {success}
           </div>
         )}
 
-        {/* SUMMARY CARDS */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-            gap: "17px",
-            marginBottom: "24px",
-          }}
-        >
+        <div style={summaryGrid}>
           <SummaryCard
             title="Total Target"
             value={loading ? "Loading..." : currency(totalTarget)}
             icon={<Target size={21} />}
-            color="#8065df"
+            color="#C5A46D"
           />
 
           <SummaryCard
             title="Total Saved"
             value={loading ? "Loading..." : currency(totalSaved)}
             icon={<Wallet size={21} />}
-            color="#22b58a"
+            color="#AFC49A"
           />
 
           <SummaryCard
             title="Active Goals"
             value={loading ? "Loading..." : activeGoals}
             icon={<TrendingUp size={21} />}
-            color="#f59e0b"
+            color="#D6A36B"
           />
         </div>
 
-        {/* GOALS LIST */}
         <section style={styles.panel}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: "12px",
-              flexWrap: "wrap",
-              marginBottom: "22px",
-            }}
-          >
+          <div style={sectionHeader}>
             <div>
-              <h2 style={{ fontSize: "19px", margin: 0 }}>
-                Your Savings Goals
-              </h2>
-              <p style={{ color: "#9292a3", margin: "6px 0 0" }}>
+              <h2 style={sectionTitle}>Your Savings Goals</h2>
+              <p style={sectionSubtitle}>
                 Monitor how close you are to reaching each target.
               </p>
             </div>
@@ -448,7 +435,10 @@ function SavingsGoals() {
             <button
               onClick={fetchGoals}
               disabled={loading}
-              style={styles.secondaryButton}
+              style={{
+                ...styles.secondaryButton,
+                ...(loading ? disabledButton : {}),
+              }}
               title="Refresh goals"
             >
               <RefreshCw size={16} />
@@ -463,11 +453,11 @@ function SavingsGoals() {
             </div>
           ) : goals.length === 0 ? (
             <div style={emptyState}>
-              <Target size={40} color="#9292a3" />
-              <h3 style={{ color: "#26243a" }}>No savings goals yet</h3>
-              <p>
-                Create your first goal and start tracking the money
-                you save towards it.
+              <Target size={40} color="#96958B" />
+              <h3 style={emptyTitle}>No savings goals yet</h3>
+              <p style={emptyText}>
+                Create your first goal and start tracking the money you save
+                towards it.
               </p>
               <button
                 onClick={openCreateModal}
@@ -491,72 +481,31 @@ function SavingsGoals() {
                 const statusColor = getStatusColor(goal.status);
 
                 return (
-                  <div
-                    key={goal.id}
-                    style={{
-                      border: "1px solid #eeedf3",
-                      borderRadius: "12px",
-                      padding: "19px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        gap: "14px",
-                        flexWrap: "wrap",
-                      }}
-                    >
+                  <div key={goal.id} style={goalCard}>
+                    <div style={goalHeader}>
                       <div style={{ flex: 1, minWidth: "180px" }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "9px",
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <h3 style={{ margin: 0, fontSize: "17px" }}>
-                            {goal.name}
-                          </h3>
+                        <div style={goalTitleRow}>
+                          <h3 style={goalTitle}>{goal.name}</h3>
 
                           <span
                             style={{
-                              fontSize: "11px",
-                              fontWeight: 700,
+                              ...statusBadge,
                               color: statusColor,
                               background: `${statusColor}18`,
-                              padding: "5px 9px",
-                              borderRadius: "20px",
+                              borderColor: `${statusColor}45`,
                             }}
                           >
                             {goal.status}
                           </span>
                         </div>
 
-                        <p
-                          style={{
-                            margin: "8px 0 0",
-                            color: "#9292a3",
-                            fontSize: "13px",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "6px",
-                          }}
-                        >
+                        <p style={deadlineText}>
                           <CalendarDays size={14} />
                           {formatDeadline(goal.deadline)}
                         </p>
                       </div>
 
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "5px",
-                          flexWrap: "wrap",
-                        }}
-                      >
+                      <div style={goalActions}>
                         {goal.status !== "COMPLETED" && (
                           <>
                             <button
@@ -590,6 +539,21 @@ function SavingsGoals() {
                         )}
 
                         <button
+                          onClick={() => openWithdrawalModal(goal)}
+                          disabled={saved <= 0}
+                          title="Withdraw money"
+                          style={{
+                            ...styles.secondaryButton,
+                            padding: "8px 11px",
+                            fontSize: "12px",
+                            opacity: saved <= 0 ? 0.5 : 1,
+                            cursor: saved <= 0 ? "not-allowed" : "pointer",
+                          }}
+                        >
+                          Withdraw
+                        </button>
+
+                        <button
                           onClick={() => openEditModal(goal)}
                           title="Edit goal"
                           style={actionButton}
@@ -601,88 +565,54 @@ function SavingsGoals() {
                           onClick={() => handleDelete(goal)}
                           disabled={deletingId === goal.id}
                           title="Delete goal"
-                          style={{ ...actionButton, color: "#e05252" }}
+                          style={{
+                            ...actionButton,
+                            color: "#D58F7C",
+                            ...(deletingId === goal.id ? disabledButton : {}),
+                          }}
                         >
                           <Trash2 size={16} />
                         </button>
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: "10px",
-                        flexWrap: "wrap",
-                        marginTop: "22px",
-                      }}
-                    >
+                    <div style={amountRow}>
                       <div>
                         <p style={smallLabel}>Saved so far</p>
-                        <h2 style={{ margin: "4px 0 0", fontSize: "22px" }}>
-                          {currency(saved)}
-                        </h2>
+                        <h2 style={amountValue}>{currency(saved)}</h2>
                       </div>
 
                       <div style={{ textAlign: "right" }}>
                         <p style={smallLabel}>Target amount</p>
-                        <h2 style={{ margin: "4px 0 0", fontSize: "22px" }}>
-                          {currency(target)}
-                        </h2>
+                        <h2 style={amountValue}>{currency(target)}</h2>
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        height: "10px",
-                        background: "#f0eff5",
-                        borderRadius: "20px",
-                        overflow: "hidden",
-                        margin: "17px 0 10px",
-                      }}
-                    >
+                    <div style={progressTrack}>
                       <div
                         style={{
+                          ...progressFill,
                           width: `${percentage}%`,
-                          height: "100%",
                           background:
                             goal.status === "COMPLETED"
-                              ? "#22b58a"
-                              : "#8065df",
-                          borderRadius: "20px",
-                          transition: "width 0.3s ease",
+                              ? "#AFC49A"
+                              : "#C5A46D",
                         }}
                       />
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: "10px",
-                        flexWrap: "wrap",
-                        fontSize: "13px",
-                      }}
-                    >
-                      <span style={{ color: "#8065df", fontWeight: 600 }}>
+                    <div style={progressFooter}>
+                      <span style={percentageText}>
                         {percentage.toFixed(1)}% completed
                       </span>
 
                       {goal.status === "COMPLETED" ? (
-                        <span
-                          style={{
-                            color: "#22a06b",
-                            fontWeight: 600,
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "5px",
-                          }}
-                        >
+                        <span style={completedText}>
                           <CheckCircle size={15} />
                           Goal achieved!
                         </span>
                       ) : (
-                        <span style={{ color: "#77758a" }}>
+                        <span style={remainingText}>
                           {currency(remaining)} remaining
                         </span>
                       )}
@@ -695,7 +625,6 @@ function SavingsGoals() {
         </section>
       </div>
 
-      {/* CREATE / EDIT / CONTRIBUTION MODAL */}
       {modalOpen && (
         <div
           onClick={(event) => {
@@ -706,27 +635,24 @@ function SavingsGoals() {
           style={overlay}
         >
           <form onSubmit={handleSubmit} style={modal}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "20px",
-              }}
-            >
+            <div style={modalHeader}>
               <div>
-                <h2 style={{ margin: 0 }}>
+                <h2 style={modalTitle}>
                   {modalType === "create"
                     ? "Create Savings Goal"
                     : modalType === "edit"
                       ? "Edit Savings Goal"
-                      : "Add Money"}
+                      : modalType === "withdraw"
+                        ? "Withdraw Money"
+                        : "Add Money"}
                 </h2>
 
-                <p style={{ color: "#9292a3", fontSize: "13px" }}>
-                  {modalType === "contribute"
-                    ? "Add an amount to your saved balance."
-                    : "Enter the details of your savings target."}
+                <p style={modalSubtitle}>
+                  {modalType === "withdraw"
+                    ? "Return money from this goal to your available balance."
+                    : modalType === "contribute"
+                      ? "Add an amount to your saved balance."
+                      : "Enter the details of your savings target."}
                 </p>
               </div>
 
@@ -734,28 +660,15 @@ function SavingsGoals() {
                 type="button"
                 onClick={closeModal}
                 disabled={saving}
-                style={actionButton}
+                style={closeButton}
               >
                 <X size={20} />
               </button>
             </div>
 
-            {error && (
-              <div
-                style={{
-                  padding: "11px",
-                  background: "#fff0f0",
-                  color: "#c0392b",
-                  borderRadius: "8px",
-                  marginBottom: "14px",
-                  fontSize: "13px",
-                }}
-              >
-                {error}
-              </div>
-            )}
+            {error && <div style={errorBox}>{error}</div>}
 
-            {modalType !== "contribute" ? (
+            {modalType !== "contribute" && modalType !== "withdraw" ? (
               <>
                 <label style={styles.label}>Goal Name</label>
                 <input
@@ -771,9 +684,7 @@ function SavingsGoals() {
                   style={styles.input}
                 />
 
-                <label style={{ ...styles.label, marginTop: "18px" }}>
-                  Target Amount (₹)
-                </label>
+                <label style={modalLabel}>Target Amount (₹)</label>
                 <input
                   type="number"
                   min="0.01"
@@ -790,9 +701,7 @@ function SavingsGoals() {
                   style={styles.input}
                 />
 
-                <label style={{ ...styles.label, marginTop: "18px" }}>
-                  Target Date (Optional)
-                </label>
+                <label style={modalLabel}>Target Date (Optional)</label>
                 <input
                   type="date"
                   value={form.deadline}
@@ -804,21 +713,37 @@ function SavingsGoals() {
               </>
             ) : (
               <>
-                <p style={{ color: "#666579", marginTop: 0 }}>
-                  Adding money to:{" "}
-                  <strong>
+                <p style={contributionDescription}>
+                  {modalType === "withdraw"
+                    ? "Withdrawing from: "
+                    : "Adding money to: "}
+                  <strong style={{ color: "#F3EFE6" }}>
                     {goals.find((goal) => goal.id === editingId)?.name}
                   </strong>
                 </p>
 
-                <label style={styles.label}>Contribution Amount (₹)</label>
+                <label style={styles.label}>
+                  {modalType === "withdraw"
+                    ? "Withdrawal Amount (₹)"
+                    : "Contribution Amount (₹)"}
+                </label>
+
                 <input
                   type="number"
                   min="0.01"
                   step="0.01"
+                  max={
+                    modalType === "withdraw"
+                      ? goals.find((goal) => goal.id === editingId)?.currentAmount
+                      : undefined
+                  }
                   required
                   autoFocus
-                  placeholder="Enter amount to add"
+                  placeholder={
+                    modalType === "withdraw"
+                      ? "Enter amount to withdraw"
+                      : "Enter amount to add"
+                  }
                   value={form.contributionAmount}
                   onChange={(event) =>
                     setForm({
@@ -828,17 +753,19 @@ function SavingsGoals() {
                   }
                   style={styles.input}
                 />
+
+                {modalType === "withdraw" && (
+                  <p style={availableText}>
+                    Available to withdraw:{" "}
+                    {currency(
+                      goals.find((goal) => goal.id === editingId)?.currentAmount
+                    )}
+                  </p>
+                )}
               </>
             )}
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "10px",
-                marginTop: "25px",
-              }}
-            >
+            <div style={modalActions}>
               <button
                 type="button"
                 onClick={closeModal}
@@ -853,7 +780,7 @@ function SavingsGoals() {
                 disabled={saving}
                 style={{
                   ...styles.primaryButton,
-                  opacity: saving ? 0.6 : 1,
+                  ...(saving ? disabledButton : {}),
                 }}
               >
                 {saving
@@ -862,7 +789,9 @@ function SavingsGoals() {
                     ? "Create Goal"
                     : modalType === "edit"
                       ? "Save Changes"
-                      : "Add Money"}
+                      : modalType === "withdraw"
+                        ? "Withdraw Money"
+                        : "Add Money"}
               </button>
             </div>
           </form>
@@ -874,68 +803,273 @@ function SavingsGoals() {
 
 function SummaryCard({ title, value, icon, color }) {
   return (
-    <div
-      style={{
-        background: "#fff",
-        border: "1px solid #eeedf3",
-        borderRadius: "13px",
-        padding: "22px",
-        display: "flex",
-        alignItems: "center",
-        gap: "16px",
-      }}
-    >
+    <div style={summaryCard}>
       <div
         style={{
-          width: "45px",
-          height: "45px",
-          borderRadius: "11px",
+          ...summaryIcon,
           background: `${color}18`,
           color,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
         }}
       >
         {icon}
       </div>
 
       <div>
-        <p style={{ color: "#9292a3", margin: "0 0 5px", fontSize: "13px" }}>
-          {title}
-        </p>
-        <h2 style={{ margin: 0, fontSize: "22px" }}>{value}</h2>
+        <p style={summaryLabel}>{title}</p>
+        <h2 style={summaryValue}>{value}</h2>
       </div>
     </div>
   );
 }
 
+const header = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  flexWrap: "wrap",
+  gap: "16px",
+  marginBottom: "28px",
+};
+
+const pageTitle = {
+  margin: "20px 0 6px",
+  fontSize: "30px",
+  fontWeight: 700,
+  letterSpacing: "-0.8px",
+  color: "#F3EFE6",
+};
+
+const subtitle = {
+  color: "#96958B",
+  margin: 0,
+  fontSize: "14px",
+};
+
+const summaryGrid = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+  gap: "16px",
+  marginBottom: "24px",
+};
+
+const summaryCard = {
+  background: "#191A17",
+  border: "1px solid #30312B",
+  borderRadius: "12px",
+  padding: "22px",
+  display: "flex",
+  alignItems: "center",
+  gap: "16px",
+};
+
+const summaryIcon = {
+  width: "45px",
+  height: "45px",
+  borderRadius: "10px",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+};
+
+const summaryLabel = {
+  color: "#96958B",
+  margin: "0 0 5px",
+  fontSize: "13px",
+};
+
+const summaryValue = {
+  margin: 0,
+  fontSize: "22px",
+  fontWeight: 700,
+  color: "#F3EFE6",
+};
+
+const sectionHeader = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: "12px",
+  flexWrap: "wrap",
+  marginBottom: "22px",
+};
+
+const sectionTitle = {
+  fontSize: "19px",
+  margin: 0,
+  color: "#F3EFE6",
+};
+
+const sectionSubtitle = {
+  color: "#96958B",
+  margin: "6px 0 0",
+  fontSize: "13px",
+};
+
+const goalCard = {
+  background: "#151613",
+  border: "1px solid #30312B",
+  borderRadius: "11px",
+  padding: "19px",
+};
+
+const goalHeader = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "flex-start",
+  gap: "14px",
+  flexWrap: "wrap",
+};
+
+const goalTitleRow = {
+  display: "flex",
+  alignItems: "center",
+  gap: "9px",
+  flexWrap: "wrap",
+};
+
+const goalTitle = {
+  margin: 0,
+  fontSize: "17px",
+  color: "#F3EFE6",
+};
+
+const statusBadge = {
+  fontSize: "11px",
+  fontWeight: 700,
+  border: "1px solid",
+  padding: "5px 9px",
+  borderRadius: "20px",
+};
+
+const deadlineText = {
+  margin: "8px 0 0",
+  color: "#96958B",
+  fontSize: "13px",
+  display: "flex",
+  alignItems: "center",
+  gap: "6px",
+};
+
+const goalActions = {
+  display: "flex",
+  gap: "5px",
+  flexWrap: "wrap",
+  alignItems: "center",
+};
+
 const actionButton = {
-  border: "none",
-  background: "transparent",
-  color: "#77758a",
+  border: "1px solid #30312B",
+  background: "#191A17",
+  color: "#B8B4A9",
   padding: "8px",
+  borderRadius: "7px",
   cursor: "pointer",
 };
 
+const amountRow = {
+  display: "flex",
+  justifyContent: "space-between",
+  gap: "10px",
+  flexWrap: "wrap",
+  marginTop: "22px",
+};
+
 const smallLabel = {
-  color: "#9292a3",
+  color: "#96958B",
   margin: 0,
   fontSize: "12px",
+};
+
+const amountValue = {
+  margin: "4px 0 0",
+  fontSize: "22px",
+  color: "#F3EFE6",
+};
+
+const progressTrack = {
+  height: "8px",
+  background: "#30312B",
+  borderRadius: "20px",
+  overflow: "hidden",
+  margin: "17px 0 10px",
+};
+
+const progressFill = {
+  height: "100%",
+  borderRadius: "20px",
+  transition: "width 0.3s ease",
+};
+
+const progressFooter = {
+  display: "flex",
+  justifyContent: "space-between",
+  gap: "10px",
+  flexWrap: "wrap",
+  fontSize: "13px",
+};
+
+const percentageText = {
+  color: "#D8BC8B",
+  fontWeight: 600,
+};
+
+const completedText = {
+  color: "#AFC49A",
+  fontWeight: 600,
+  display: "flex",
+  alignItems: "center",
+  gap: "5px",
+};
+
+const remainingText = {
+  color: "#96958B",
 };
 
 const emptyState = {
   textAlign: "center",
   padding: "45px 15px",
-  color: "#9292a3",
+  color: "#96958B",
+};
+
+const emptyTitle = {
+  color: "#F3EFE6",
+  margin: "14px 0 6px",
+  fontSize: "16px",
+};
+
+const emptyText = {
+  color: "#96958B",
+  fontSize: "13px",
+  maxWidth: "420px",
+  margin: "0 auto 20px",
+};
+
+const errorBox = {
+  padding: "13px",
+  background: "#2B1D1A",
+  border: "1px solid #55332D",
+  color: "#D58F7C",
+  borderRadius: "8px",
+  marginBottom: "16px",
+  fontSize: "13px",
+};
+
+const successBox = {
+  padding: "13px",
+  background: "#1D2A20",
+  border: "1px solid #344936",
+  color: "#AFC49A",
+  borderRadius: "8px",
+  marginBottom: "16px",
+  fontSize: "13px",
 };
 
 const overlay = {
   position: "fixed",
   inset: 0,
   zIndex: 1000,
-  background: "rgba(20, 18, 35, 0.55)",
+  background: "rgba(0, 0, 0, 0.72)",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -947,10 +1081,76 @@ const modal = {
   maxWidth: "460px",
   maxHeight: "90vh",
   overflowY: "auto",
-  background: "#fff",
-  borderRadius: "15px",
+  background: "#191A17",
+  border: "1px solid #3A3A32",
+  borderRadius: "13px",
   padding: "25px",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
+  boxShadow: "0 20px 60px rgba(0,0,0,0.35)",
+  boxSizing: "border-box",
+};
+
+const modalHeader = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: "15px",
+  marginBottom: "20px",
+};
+
+const modalTitle = {
+  margin: 0,
+  color: "#F3EFE6",
+  fontSize: "20px",
+};
+
+const modalSubtitle = {
+  color: "#96958B",
+  fontSize: "13px",
+  margin: "7px 0 0",
+};
+
+const closeButton = {
+  border: "1px solid #30312B",
+  background: "#151613",
+  color: "#B8B4A9",
+  padding: "8px",
+  borderRadius: "7px",
+  cursor: "pointer",
+};
+
+const modalLabel = {
+  ...{
+    display: "block",
+    fontWeight: 600,
+    fontSize: "13px",
+    marginBottom: "8px",
+    color: "#D8D2C5",
+  },
+  marginTop: "18px",
+};
+
+const contributionDescription = {
+  color: "#96958B",
+  marginTop: 0,
+  fontSize: "13px",
+};
+
+const availableText = {
+  color: "#96958B",
+  fontSize: "13px",
+};
+
+const modalActions = {
+  display: "flex",
+  justifyContent: "flex-end",
+  gap: "10px",
+  flexWrap: "wrap",
+  marginTop: "25px",
+};
+
+const disabledButton = {
+  opacity: 0.55,
+  cursor: "not-allowed",
 };
 
 export default SavingsGoals;

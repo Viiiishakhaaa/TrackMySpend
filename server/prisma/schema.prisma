@@ -54,12 +54,12 @@ enum ImportStatus {
 // ---------------- USER ----------------
 
 model User {
-  id             String  @id @default(uuid()) @db.Uuid
-  name           String  @db.VarChar(100)
-  email          String  @unique @db.VarChar(255)
-  passwordHash   String
+  id            String  @id @default(uuid()) @db.Uuid
+  name          String  @db.VarChar(100)
+  email         String  @unique @db.VarChar(255)
+  passwordHash  String
   initialBalance Decimal @default(0) @db.Decimal(14, 2)
-  currency       String  @default("INR") @db.VarChar(3)
+  currency      String  @default("INR") @db.VarChar(3)
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
@@ -67,6 +67,7 @@ model User {
   categories       Category[]
   transactions     Transaction[]
   budgets          Budget[]
+  monthlyBudgets   MonthlyBudget[]
   savingsGoals     SavingsGoal[]
   savingsMovements SavingsMovement[]
   recurringRules   RecurringTransaction[]
@@ -106,6 +107,10 @@ model Transaction {
   importBatchId String? @db.Uuid
   externalId    String?
 
+  // Recurring transaction tracking
+  recurringRuleId          String?   @db.Uuid
+  recurringOccurrenceDate  DateTime? @db.Date
+
   amount          Decimal           @db.Decimal(14, 2)
   type            TransactionType
   source          TransactionSource @default(MANUAL)
@@ -115,17 +120,19 @@ model Transaction {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  importBatch   ImportBatch?          @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  recurringRule RecurringTransaction? @relation(fields: [recurringRuleId], references: [id], onDelete: SetNull)
 
   @@unique([importBatchId, externalId])
+  @@unique([recurringRuleId, recurringOccurrenceDate])
   @@index([userId, transactionDate])
   @@index([userId, type])
   @@index([userId, categoryId])
 }
 
-// ---------------- BUDGET ----------------
+// ---------------- CATEGORY-WISE BUDGET ----------------
 
 model Budget {
   id         String @id @default(uuid()) @db.Uuid
@@ -144,6 +151,23 @@ model Budget {
 
   @@unique([userId, categoryId, startDate])
   @@index([userId, startDate, endDate])
+}
+
+// ---------------- OVERALL MONTHLY BUDGET ----------------
+
+model MonthlyBudget {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  amount    Decimal  @db.Decimal(14, 2)
+  startDate DateTime @db.Date
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, startDate])
+  @@index([userId, startDate])
 }
 
 // ---------------- SAVINGS GOAL ----------------
@@ -205,8 +229,9 @@ model RecurringTransaction {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  user                   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category               Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  generatedTransactions  Transaction[]
 
   @@index([userId, isActive, nextOccurrence])
 }

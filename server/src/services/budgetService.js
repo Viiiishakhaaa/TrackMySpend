@@ -1,8 +1,7 @@
 import prisma from "../config/prisma.js";
 import ApiError from "../utils/ApiError.js";
 
-// The app currently uses Indian currency and en-IN date formatting.
-// Use the Indian calendar month for budget calculations.
+// Use Indian calendar month boundaries for budget calculations.
 const IST_OFFSET_MINUTES = 330;
 
 const getMonthPeriod = (month) => {
@@ -16,12 +15,11 @@ const getMonthPeriod = (month) => {
     throw new ApiError(400, "Invalid month");
   }
 
-  // Date-only values for the Budget model.
+  // Date-only values for Budget and MonthlyBudget models.
   const startDate = new Date(Date.UTC(year, monthNumber - 1, 1));
   const endDate = new Date(Date.UTC(year, monthNumber, 0));
 
-  // Convert Indian calendar month boundaries into UTC timestamps
-  // for filtering transactionDate (a timestamptz field).
+  // Indian calendar month boundaries converted to UTC timestamps.
   const offset = IST_OFFSET_MINUTES * 60 * 1000;
 
   const transactionStart = new Date(
@@ -39,6 +37,8 @@ const getMonthPeriod = (month) => {
     transactionEnd,
   };
 };
+
+// ---------------- CATEGORY-WISE BUDGETS ----------------
 
 export const getBudgets = async (userId, month) => {
   const period = getMonthPeriod(month);
@@ -213,4 +213,89 @@ export const deleteBudget = async (userId, budgetId) => {
   });
 
   return true;
+};
+
+// ---------------- OVERALL MONTHLY BUDGET ----------------
+
+export const getMonthlyBudget = async (userId, month) => {
+  const period = getMonthPeriod(month);
+
+  const [monthlyBudget, spending] = await Promise.all([
+    prisma.monthlyBudget.findUnique({
+      where: {
+        userId_startDate: {
+          userId,
+          startDate: period.startDate,
+        },
+      },
+    }),
+
+    prisma.transaction.aggregate({
+      where: {
+        userId,
+        type: "EXPENSE",
+        transactionDate: {
+          gte: period.transactionStart,
+          lt: period.transactionEnd,
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+    }),
+  ]);
+
+  const spent = Number(spending._sum.amount || 0);
+
+  if (!monthlyBudget) {
+    return {
+      month,
+      budget: null,
+      spent,
+      remaining: null,
+      percentage: null,
+      exceeded: false,
+    };
+  }
+
+  const amount = Number(monthlyBudget.amount);
+  const remaining = amount - spent;
+
+  return {
+    month,
+    budget: {
+      ...monthlyBudget,
+      amount,
+    },
+    spent,
+    remaining,
+    percentage: amount > 0 ? (spent / amount) * 100 : 0,
+    exceeded: spent > amount,
+  };
+};
+
+export const saveMonthlyBudget = async (userId, data) => {
+  const period = getMonthPeriod(data.month);
+
+  const monthlyBudget = await prisma.monthlyBudget.upsert({
+    where: {
+      userId_startDate: {
+        userId,
+        startDate: period.startDate,
+      },
+    },
+    create: {
+      userId,
+      amount: data.amount,
+      startDate: period.startDate,
+    },
+    update: {
+      amount: data.amount,
+    },
+  });
+
+  return {
+    ...monthlyBudget,
+    amount: Number(monthlyBudget.amount),
+  };
 };

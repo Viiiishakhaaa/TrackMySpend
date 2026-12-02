@@ -55,20 +55,91 @@ function Transactions() {
 
   const [form, setForm] = useState(emptyForm);
 
+  const theme = {
+    page: {
+      minHeight: "100vh",
+      background: "#111210",
+      padding: "28px",
+      color: "#F3EFE6",
+      fontFamily: "inherit",
+    },
+    header: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: "16px",
+      flexWrap: "wrap",
+      marginBottom: "28px",
+    },
+    button: {
+      border: "1px solid #C5A46D",
+      borderRadius: "9px",
+      padding: "11px 16px",
+      background: "#C5A46D",
+      color: "#171611",
+      cursor: "pointer",
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: "8px",
+      fontWeight: 600,
+    },
+    secondaryButton: {
+      border: "1px solid #383831",
+      borderRadius: "9px",
+      padding: "10px 14px",
+      background: "#1B1C19",
+      color: "#D9D4C9",
+      cursor: "pointer",
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: "8px",
+      fontWeight: 500,
+    },
+    card: {
+      background: "#191A17",
+      border: "1px solid #30312B",
+      borderRadius: "13px",
+      padding: "20px",
+    },
+    input: {
+      width: "100%",
+      boxSizing: "border-box",
+      border: "1px solid #393A33",
+      borderRadius: "8px",
+      padding: "11px 12px",
+      fontSize: "14px",
+      background: "#141512",
+      color: "#F3EFE6",
+      outlineColor: "#C5A46D",
+      colorScheme: "dark",
+    },
+    label: {
+      display: "block",
+      marginBottom: "7px",
+      fontSize: "13px",
+      fontWeight: 600,
+      color: "#B8B3A8",
+    },
+    muted: {
+      color: "#96958B",
+    },
+    divider: {
+      borderBottom: "1px solid #30312B",
+    },
+  };
+
   const fetchTransactions = async () => {
     try {
       setLoading(true);
       setError("");
 
       const response = await api.get("/transactions?limit=100");
-
-      const fetchedTransactions =
-        response.data?.data?.transactions;
+      const fetchedTransactions = response.data?.data?.transactions;
 
       setTransactions(
-        Array.isArray(fetchedTransactions)
-          ? fetchedTransactions
-          : []
+        Array.isArray(fetchedTransactions) ? fetchedTransactions : []
       );
     } catch (err) {
       setError(
@@ -83,19 +154,14 @@ function Transactions() {
   const fetchCategories = async () => {
     try {
       const response = await api.get("/categories");
-
-      const fetchedCategories =
-        response.data?.data?.categories;
+      const fetchedCategories = response.data?.data?.categories;
 
       setCategories(
-        Array.isArray(fetchedCategories)
-          ? fetchedCategories
-          : []
+        Array.isArray(fetchedCategories) ? fetchedCategories : []
       );
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to load categories."
+        err.response?.data?.message || "Unable to load categories."
       );
     }
   };
@@ -106,16 +172,12 @@ function Transactions() {
   }, []);
 
   const availableCategories = useMemo(() => {
-    return categories.filter(
-      (category) => category.type === form.type
-    );
+    return categories.filter((category) => category.type === form.type);
   }, [categories, form.type]);
 
   const dateFilteredTransactions = useMemo(() => {
     return transactions.filter((transaction) => {
-      const transactionDate = new Date(
-        transaction.transactionDate
-      )
+      const transactionDate = new Date(transaction.transactionDate)
         .toISOString()
         .slice(0, 10);
 
@@ -137,12 +199,8 @@ function Transactions() {
       const searchText = search.toLowerCase();
 
       const matchesSearch =
-        (transaction.description || "")
-          .toLowerCase()
-          .includes(searchText) ||
-        (transaction.category?.name || "")
-          .toLowerCase()
-          .includes(searchText);
+        (transaction.description || "").toLowerCase().includes(searchText) ||
+        (transaction.category?.name || "").toLowerCase().includes(searchText);
 
       return matchesType && matchesSearch;
     });
@@ -234,15 +292,10 @@ function Transactions() {
       };
 
       if (editingId) {
-        await api.patch(
-          `/transactions/${editingId}`,
-          payload
-        );
-
+        await api.patch(`/transactions/${editingId}`, payload);
         setSuccess("Transaction updated successfully!");
       } else {
         await api.post("/transactions", payload);
-
         setSuccess("Transaction added successfully!");
       }
 
@@ -274,115 +327,63 @@ function Transactions() {
       setSuccess("");
 
       await api.delete(`/transactions/${id}`);
-
       setSuccess("Transaction deleted successfully!");
 
       await fetchTransactions();
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to delete transaction."
+        err.response?.data?.message || "Unable to delete transaction."
       );
     } finally {
       setDeletingId(null);
     }
   };
 
-  const styles = {
-    page: {
-      minHeight: "100vh",
-      background: "#f7f7fb",
-      padding: "28px",
-      color: "#25243a",
-      fontFamily: "inherit",
-    },
-    header: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      gap: "16px",
-      flexWrap: "wrap",
-      marginBottom: "28px",
-    },
-    button: {
-      border: "none",
-      borderRadius: "10px",
-      padding: "12px 17px",
-      background: "#7658d5",
-      color: "white",
-      cursor: "pointer",
-      display: "inline-flex",
-      alignItems: "center",
-      gap: "8px",
-      fontWeight: 600,
-    },
-    card: {
-      background: "white",
-      border: "1px solid #ecebf2",
-      borderRadius: "15px",
-      padding: "20px",
-    },
-    input: {
-      width: "100%",
-      boxSizing: "border-box",
-      border: "1px solid #e5e4ed",
-      borderRadius: "9px",
-      padding: "12px",
-      fontSize: "14px",
-      background: "white",
-      color: "#25243a",
-      outlineColor: "#8065df",
-    },
-    label: {
-      display: "block",
-      marginBottom: "7px",
-      fontSize: "13px",
-      fontWeight: 600,
-      color: "#666579",
-    },
-  };
-
   return (
-    <div style={styles.page}>
-      <div style={styles.header}>
+    <div style={theme.page}>
+      <div style={theme.header}>
         <div>
           <button
             onClick={() => navigate("/dashboard")}
             style={{
               border: "none",
               background: "transparent",
-              color: "#77758a",
+              color: "#A9A69C",
               cursor: "pointer",
               display: "flex",
               gap: "7px",
               alignItems: "center",
-              marginBottom: "14px",
+              marginBottom: "13px",
+              padding: 0,
             }}
           >
-            <ArrowLeft size={17} /> Dashboard
+            <ArrowLeft size={17} />
+            Dashboard
           </button>
 
-          <h1 style={{ margin: 0, fontSize: "28px" }}>
+          <h1 style={{ margin: 0, fontSize: "27px", fontWeight: 650 }}>
             Transactions
           </h1>
 
-          <p style={{ color: "#89879a", marginTop: "7px" }}>
+          <p style={{ ...theme.muted, marginTop: "7px", marginBottom: 0 }}>
             Manage your income and expenses.
           </p>
         </div>
 
-        <button style={styles.button} onClick={openAddModal}>
-          <Plus size={18} /> Add Transaction
+        <button style={theme.button} onClick={openAddModal}>
+          <Plus size={18} />
+          Add Transaction
         </button>
       </div>
 
       {error && (
         <div
           style={{
-            padding: "13px",
-            background: "#fff0f0",
-            color: "#c03939",
-            borderRadius: "9px",
+            padding: "12px 14px",
+            background: "#2A1C1A",
+            border: "1px solid #59342D",
+            color: "#E6A18E",
+            borderRadius: "8px",
             marginBottom: "18px",
           }}
         >
@@ -393,10 +394,11 @@ function Transactions() {
       {success && (
         <div
           style={{
-            padding: "13px",
-            background: "#eafaf2",
-            color: "#168456",
-            borderRadius: "9px",
+            padding: "12px 14px",
+            background: "#20251D",
+            border: "1px solid #3B4930",
+            color: "#B8C99C",
+            borderRadius: "8px",
             marginBottom: "18px",
           }}
         >
@@ -407,52 +409,58 @@ function Transactions() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(210px, 1fr))",
-          gap: "17px",
-          marginBottom: "24px",
+          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+          gap: "15px",
+          marginBottom: "22px",
         }}
       >
-        <div style={styles.card}>
-          <div style={{ color: "#89879a", fontSize: "14px" }}>
-            Total Income
-          </div>
-          <h2 style={{ color: "#159b70", marginBottom: 0 }}>
-            {currency(totalIncome)}
-          </h2>
-          <ArrowDownRight color="#159b70" size={20} />
-        </div>
-
-        <div style={styles.card}>
-          <div style={{ color: "#89879a", fontSize: "14px" }}>
-            Total Expenses
-          </div>
-          <h2 style={{ color: "#e17b52", marginBottom: 0 }}>
-            {currency(totalExpense)}
-          </h2>
-          <ArrowUpRight color="#e17b52" size={20} />
-        </div>
-
-        <div style={styles.card}>
-          <div style={{ color: "#89879a", fontSize: "14px" }}>
-            Net Cash Flow
-          </div>
+        <div style={theme.card}>
+          <div style={{ ...theme.muted, fontSize: "13px" }}>Total Income</div>
           <h2
             style={{
-              color:
-                totalIncome - totalExpense >= 0
-                  ? "#159b70"
-                  : "#e17b52",
-              marginBottom: 0,
+              color: "#C5A46D",
+              margin: "10px 0 5px",
+              fontSize: "23px",
+              fontWeight: 600,
+            }}
+          >
+            {currency(totalIncome)}
+          </h2>
+          <ArrowDownRight color="#C5A46D" size={19} />
+        </div>
+
+        <div style={theme.card}>
+          <div style={{ ...theme.muted, fontSize: "13px" }}>Total Expenses</div>
+          <h2
+            style={{
+              color: "#D58F7C",
+              margin: "10px 0 5px",
+              fontSize: "23px",
+              fontWeight: 600,
+            }}
+          >
+            {currency(totalExpense)}
+          </h2>
+          <ArrowUpRight color="#D58F7C" size={19} />
+        </div>
+
+        <div style={theme.card}>
+          <div style={{ ...theme.muted, fontSize: "13px" }}>Net Cash Flow</div>
+          <h2
+            style={{
+              color: totalIncome - totalExpense >= 0 ? "#C5A46D" : "#D58F7C",
+              margin: "10px 0 5px",
+              fontSize: "23px",
+              fontWeight: 600,
             }}
           >
             {currency(totalIncome - totalExpense)}
           </h2>
-          <Receipt color="#8065df" size={20} />
+          <Receipt color="#C5A46D" size={19} />
         </div>
       </div>
 
-      <div style={styles.card}>
+      <div style={theme.card}>
         <div
           style={{
             display: "flex",
@@ -460,45 +468,41 @@ function Transactions() {
             alignItems: "center",
             gap: "12px",
             flexWrap: "wrap",
-            marginBottom: "22px",
+            marginBottom: "20px",
           }}
         >
-          <h3 style={{ margin: 0 }}>All Transactions</h3>
+          <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 600 }}>
+            All Transactions
+          </h3>
 
           <button
             onClick={fetchTransactions}
             disabled={loading}
-            style={{
-              border: "1px solid #e5e4ed",
-              background: "white",
-              borderRadius: "9px",
-              padding: "10px",
-              cursor: "pointer",
-            }}
+            style={theme.secondaryButton}
             title="Refresh transactions"
           >
-            <RefreshCw size={17} />
+            <RefreshCw size={16} />
           </button>
         </div>
 
         <div
           style={{
             display: "flex",
-            gap: "12px",
+            gap: "10px",
             flexWrap: "wrap",
-            marginBottom: "18px",
+            marginBottom: "16px",
           }}
         >
           <div
             style={{
-              ...styles.input,
+              ...theme.input,
               display: "flex",
               alignItems: "center",
               gap: "9px",
               flex: "1 1 220px",
             }}
           >
-            <Search size={17} color="#9290a3" />
+            <Search size={17} color="#96958B" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -509,6 +513,8 @@ function Transactions() {
                 flex: 1,
                 minWidth: 0,
                 background: "transparent",
+                color: "#F3EFE6",
+                fontSize: "14px",
               }}
             />
           </div>
@@ -519,14 +525,11 @@ function Transactions() {
               onClick={() => setFilter(type)}
               style={{
                 border: "1px solid",
-                borderColor:
-                  filter === type ? "#8065df" : "#e5e4ed",
-                background:
-                  filter === type ? "#f0edff" : "white",
-                color:
-                  filter === type ? "#7658d5" : "#77758a",
-                borderRadius: "9px",
-                padding: "10px 16px",
+                borderColor: filter === type ? "#8E754B" : "#393A33",
+                background: filter === type ? "#30291E" : "#191A17",
+                color: filter === type ? "#D8BC8B" : "#A9A69C",
+                borderRadius: "8px",
+                padding: "10px 15px",
                 cursor: "pointer",
                 fontWeight: 600,
               }}
@@ -539,14 +542,14 @@ function Transactions() {
             </button>
           ))}
         </div>
-        {/* DATE FILTER SECTION */}
+
         <div
           style={{
-            background: "#faf9ff",
-            border: "1px solid #ece8fa",
-            borderRadius: "12px",
-            padding: "17px",
-            marginBottom: "22px",
+            background: "#151612",
+            border: "1px solid #30312B",
+            borderRadius: "10px",
+            padding: "15px",
+            marginBottom: "20px",
           }}
         >
           <div
@@ -554,12 +557,13 @@ function Transactions() {
               display: "flex",
               alignItems: "center",
               gap: "8px",
-              marginBottom: "14px",
-              color: "#7658d5",
-              fontWeight: 700,
+              marginBottom: "13px",
+              color: "#C5A46D",
+              fontWeight: 600,
+              fontSize: "14px",
             }}
           >
-            <CalendarDays size={18} />
+            <CalendarDays size={17} />
             Filter by Date
           </div>
 
@@ -567,29 +571,29 @@ function Transactions() {
             style={{
               display: "flex",
               alignItems: "end",
-              gap: "14px",
+              gap: "12px",
               flexWrap: "wrap",
             }}
           >
             <div style={{ flex: "1 1 180px" }}>
-              <label style={styles.label}>From Date</label>
+              <label style={theme.label}>From Date</label>
               <input
                 type="date"
                 value={startDate}
                 max={endDate || undefined}
                 onChange={(e) => setStartDate(e.target.value)}
-                style={styles.input}
+                style={theme.input}
               />
             </div>
 
             <div style={{ flex: "1 1 180px" }}>
-              <label style={styles.label}>To Date</label>
+              <label style={theme.label}>To Date</label>
               <input
                 type="date"
                 value={endDate}
                 min={startDate || undefined}
                 onChange={(e) => setEndDate(e.target.value)}
-                style={styles.input}
+                style={theme.input}
               />
             </div>
 
@@ -597,11 +601,10 @@ function Transactions() {
               onClick={clearDateFilters}
               disabled={!startDate && !endDate}
               style={{
-                ...styles.button,
-                background: "#f0edff",
-                color: "#7658d5",
-                border: "1px solid #e2dcfa",
-                opacity: !startDate && !endDate ? 0.5 : 1,
+                ...theme.secondaryButton,
+                color: "#D8BC8B",
+                borderColor: "#51432D",
+                opacity: !startDate && !endDate ? 0.45 : 1,
               }}
             >
               <X size={16} />
@@ -611,18 +614,16 @@ function Transactions() {
 
           <p
             style={{
-              color: "#89879a",
+              ...theme.muted,
               fontSize: "12px",
               marginBottom: 0,
-              marginTop: "12px",
+              marginTop: "11px",
             }}
           >
             {startDate || endDate
               ? `Showing transactions ${
                   startDate ? `from ${startDate}` : "from beginning"
-                } ${
-                  endDate ? `to ${endDate}` : "onwards"
-                }.`
+                } ${endDate ? `to ${endDate}` : "onwards"}.`
               : "Select a date range to view transactions from a specific period."}
           </p>
         </div>
@@ -632,20 +633,23 @@ function Transactions() {
             style={{
               textAlign: "center",
               padding: "35px",
-              color: "#89879a",
+              color: "#96958B",
             }}
           >
             Loading transactions...
           </p>
         ) : filteredTransactions.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "45px 15px" }}>
-            <Receipt size={38} color="#aaa6bd" />
-            <h3>No transactions found</h3>
-            <p style={{ color: "#89879a" }}>
+          <div style={{ textAlign: "center", padding: "42px 15px" }}>
+            <Receipt size={34} color="#77776D" />
+            <h3 style={{ color: "#E7E1D6", fontSize: "16px" }}>
+              No transactions found
+            </h3>
+            <p style={{ color: "#96958B", fontSize: "14px" }}>
               Try changing your search or date filters.
             </p>
-            <button style={styles.button} onClick={openAddModal}>
-              <Plus size={17} /> Add Transaction
+            <button style={theme.button} onClick={openAddModal}>
+              <Plus size={17} />
+              Add Transaction
             </button>
           </div>
         ) : (
@@ -661,18 +665,17 @@ function Transactions() {
               <thead>
                 <tr
                   style={{
-                    color: "#9290a3",
-                    fontSize: "12px",
-                    borderBottom: "1px solid #eeeef3",
+                    color: "#96958B",
+                    fontSize: "11px",
+                    letterSpacing: "0.06em",
+                    borderBottom: "1px solid #30312B",
                   }}
                 >
-                  <th style={{ padding: "13px 8px" }}>
-                    DESCRIPTION
-                  </th>
-                  <th style={{ padding: "13px 8px" }}>DATE</th>
-                  <th style={{ padding: "13px 8px" }}>TYPE</th>
-                  <th style={{ padding: "13px 8px" }}>AMOUNT</th>
-                  <th style={{ padding: "13px 8px" }}>ACTIONS</th>
+                  <th style={{ padding: "12px 8px" }}>DESCRIPTION</th>
+                  <th style={{ padding: "12px 8px" }}>DATE</th>
+                  <th style={{ padding: "12px 8px" }}>TYPE</th>
+                  <th style={{ padding: "12px 8px" }}>AMOUNT</th>
+                  <th style={{ padding: "12px 8px" }}>ACTIONS</th>
                 </tr>
               </thead>
 
@@ -680,53 +683,48 @@ function Transactions() {
                 {filteredTransactions.map((transaction) => (
                   <tr
                     key={transaction.id}
-                    style={{
-                      borderBottom: "1px solid #f0eff5",
-                    }}
+                    style={{ borderBottom: "1px solid #292A25" }}
                   >
-                    <td style={{ padding: "16px 8px" }}>
-                      <strong>
-                        {transaction.description ||
-                          "Untitled transaction"}
+                    <td style={{ padding: "15px 8px" }}>
+                      <strong style={{ color: "#EAE5DB", fontWeight: 550 }}>
+                        {transaction.description || "Untitled transaction"}
                       </strong>
-
                       <div
                         style={{
-                          color: "#9290a3",
+                          color: "#96958B",
                           fontSize: "12px",
                           marginTop: "5px",
                         }}
                       >
-                        {transaction.category?.name ||
-                          "Uncategorized"}
+                        {transaction.category?.name || "Uncategorized"}
                       </div>
                     </td>
 
-                    <td
-                      style={{
-                        padding: "16px 8px",
-                        color: "#77758a",
-                      }}
-                    >
+                    <td style={{ padding: "15px 8px", color: "#A9A69C" }}>
                       {new Date(
                         transaction.transactionDate
                       ).toLocaleDateString("en-IN")}
                     </td>
 
-                    <td style={{ padding: "16px 8px" }}>
+                    <td style={{ padding: "15px 8px" }}>
                       <span
                         style={{
                           background:
                             transaction.type === "INCOME"
-                              ? "#eafaf2"
-                              : "#fff1eb",
+                              ? "#29271F"
+                              : "#2A211E",
                           color:
                             transaction.type === "INCOME"
-                              ? "#159b70"
-                              : "#dc7952",
+                              ? "#C5A46D"
+                              : "#D58F7C",
+                          border: `1px solid ${
+                            transaction.type === "INCOME"
+                              ? "#51432D"
+                              : "#55372E"
+                          }`,
                           borderRadius: "20px",
-                          padding: "6px 10px",
-                          fontSize: "12px",
+                          padding: "5px 9px",
+                          fontSize: "11px",
                           fontWeight: 600,
                         }}
                       >
@@ -736,56 +734,50 @@ function Transactions() {
 
                     <td
                       style={{
-                        padding: "16px 8px",
-                        fontWeight: 700,
+                        padding: "15px 8px",
+                        fontWeight: 600,
                         color:
                           transaction.type === "INCOME"
-                            ? "#159b70"
-                            : "#dc7952",
+                            ? "#C5A46D"
+                            : "#D58F7C",
                       }}
                     >
                       {transaction.type === "INCOME" ? "+" : "-"}
                       {currency(transaction.amount)}
                     </td>
 
-                    <td style={{ padding: "16px 8px" }}>
-                      <div style={{ display: "flex", gap: "8px" }}>
+                    <td style={{ padding: "15px 8px" }}>
+                      <div style={{ display: "flex", gap: "7px" }}>
                         <button
                           title="Edit"
-                          onClick={() =>
-                            openEditModal(transaction)
-                          }
+                          onClick={() => openEditModal(transaction)}
                           style={{
-                            border: "1px solid #e5e4ed",
-                            background: "white",
+                            border: "1px solid #393A33",
+                            background: "#20211D",
+                            color: "#C8C2B6",
                             borderRadius: "7px",
-                            padding: "8px",
+                            padding: "7px",
                             cursor: "pointer",
                           }}
                         >
-                          <Pencil size={15} />
+                          <Pencil size={14} />
                         </button>
 
                         <button
                           title="Delete"
                           disabled={deletingId === transaction.id}
-                          onClick={() =>
-                            handleDelete(transaction.id)
-                          }
+                          onClick={() => handleDelete(transaction.id)}
                           style={{
-                            border: "1px solid #f4dada",
-                            background: "#fff5f5",
-                            color: "#d34d4d",
+                            border: "1px solid #50332D",
+                            background: "#281F1C",
+                            color: "#D58F7C",
                             borderRadius: "7px",
-                            padding: "8px",
+                            padding: "7px",
                             cursor: "pointer",
-                            opacity:
-                              deletingId === transaction.id
-                                ? 0.5
-                                : 1,
+                            opacity: deletingId === transaction.id ? 0.5 : 1,
                           }}
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </td>
@@ -797,7 +789,6 @@ function Transactions() {
         )}
       </div>
 
-      {/* ADD / EDIT MODAL */}
       {modalOpen && (
         <div
           onClick={(e) => {
@@ -809,7 +800,7 @@ function Transactions() {
             position: "fixed",
             inset: 0,
             zIndex: 1000,
-            background: "rgba(20, 18, 38, 0.55)",
+            background: "rgba(0, 0, 0, 0.72)",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -818,11 +809,13 @@ function Transactions() {
         >
           <div
             style={{
-              background: "white",
-              borderRadius: "17px",
+              background: "#191A17",
+              border: "1px solid #393A33",
+              color: "#F3EFE6",
+              borderRadius: "14px",
               width: "100%",
               maxWidth: "470px",
-              padding: "25px",
+              padding: "24px",
               maxHeight: "90vh",
               overflowY: "auto",
             }}
@@ -832,33 +825,34 @@ function Transactions() {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: "22px",
+                marginBottom: "21px",
               }}
             >
-              <h2 style={{ margin: 0 }}>
-                {editingId
-                  ? "Edit Transaction"
-                  : "Add Transaction"}
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 600 }}>
+                {editingId ? "Edit Transaction" : "Add Transaction"}
               </h2>
 
               <button
                 onClick={closeModal}
                 disabled={saving}
                 style={{
-                  border: "none",
-                  background: "transparent",
+                  border: "1px solid #393A33",
+                  background: "#20211D",
+                  color: "#C8C2B6",
+                  borderRadius: "7px",
+                  padding: "6px",
                   cursor: "pointer",
                 }}
               >
-                <X size={21} />
+                <X size={19} />
               </button>
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div style={{ marginBottom: "17px" }}>
-                <label style={styles.label}>Transaction Type</label>
+              <div style={{ marginBottom: "16px" }}>
+                <label style={theme.label}>Transaction Type</label>
                 <select
-                  style={styles.input}
+                  style={theme.input}
                   value={form.type}
                   onChange={(e) => handleTypeChange(e.target.value)}
                 >
@@ -867,10 +861,10 @@ function Transactions() {
                 </select>
               </div>
 
-              <div style={{ marginBottom: "17px" }}>
-                <label style={styles.label}>Category</label>
+              <div style={{ marginBottom: "16px" }}>
+                <label style={theme.label}>Category</label>
                 <select
-                  style={styles.input}
+                  style={theme.input}
                   value={form.categoryId}
                   onChange={(e) =>
                     setForm({ ...form, categoryId: e.target.value })
@@ -885,10 +879,10 @@ function Transactions() {
                 </select>
               </div>
 
-              <div style={{ marginBottom: "17px" }}>
-                <label style={styles.label}>Amount (₹)</label>
+              <div style={{ marginBottom: "16px" }}>
+                <label style={theme.label}>Amount (₹)</label>
                 <input
-                  style={styles.input}
+                  style={theme.input}
                   type="number"
                   min="0.01"
                   step="0.01"
@@ -901,10 +895,10 @@ function Transactions() {
                 />
               </div>
 
-              <div style={{ marginBottom: "17px" }}>
-                <label style={styles.label}>Description</label>
+              <div style={{ marginBottom: "16px" }}>
+                <label style={theme.label}>Description</label>
                 <input
-                  style={styles.input}
+                  style={theme.input}
                   type="text"
                   maxLength={500}
                   placeholder="e.g. Grocery shopping"
@@ -915,10 +909,10 @@ function Transactions() {
                 />
               </div>
 
-              <div style={{ marginBottom: "22px" }}>
-                <label style={styles.label}>Transaction Date</label>
+              <div style={{ marginBottom: "21px" }}>
+                <label style={theme.label}>Transaction Date</label>
                 <input
-                  style={styles.input}
+                  style={theme.input}
                   type="date"
                   required
                   value={form.transactionDate}
@@ -932,9 +926,7 @@ function Transactions() {
               </div>
 
               {error && (
-                <p style={{ color: "#c03939", fontSize: "13px" }}>
-                  {error}
-                </p>
+                <p style={{ color: "#D58F7C", fontSize: "13px" }}>{error}</p>
               )}
 
               <div style={{ display: "flex", gap: "10px" }}>
@@ -943,11 +935,8 @@ function Transactions() {
                   onClick={closeModal}
                   disabled={saving}
                   style={{
-                    ...styles.button,
-                    background: "#f0eff5",
-                    color: "#55536a",
+                    ...theme.secondaryButton,
                     flex: 1,
-                    justifyContent: "center",
                   }}
                 >
                   Cancel
@@ -957,9 +946,8 @@ function Transactions() {
                   type="submit"
                   disabled={saving}
                   style={{
-                    ...styles.button,
+                    ...theme.button,
                     flex: 1,
-                    justifyContent: "center",
                     opacity: saving ? 0.6 : 1,
                   }}
                 >
